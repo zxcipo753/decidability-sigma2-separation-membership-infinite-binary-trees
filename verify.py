@@ -154,7 +154,7 @@ def check_hiding():
             last = nxt
         for n, m in product(range(len(last)), repeat=2):
             assert (last[n] == last[m]) == (n == m or min(n, m) >= pow(2, r)-1)
-    cases = 0
+    represented = shifts = identities = 0
     for b, i in ((1, 1), (2, 1), (3, 1), (4, 1), (1, 3), (2, 2), (2, 3), (3, 2)):
         r = (i-1)*b
         T = pow(2, r)-1
@@ -162,17 +162,22 @@ def check_hiding():
         n = 2*h+1
         for j in range(1, b+1):
             # Sets suffice, repeats copy the same answer. Without centre use identity.
-            cases += comb(n, j)
+            represented += comb(n, j)
+            identities += comb(n-1, j)
             for other in combinations([x for x in range(n) if x != h], j-1):
                 xs = tuple(sorted(other+(h,)))
                 ys = shift_indices(h, b, r, xs)
+                shifts += 1
+                assert len(xs) == len(ys)
                 assert h not in ys and tuple(sorted(set(ys))) == ys
                 assert 0 <= ys[0] and ys[-1] < n
                 for u, v in zip(gaps(n, xs), gaps(n, ys)):
                     assert u == v or min(u, v) >= T
                     if r <= 3:
                         assert line_type(u, r) == line_type(v, r)
-    return cases
+    assert represented == identities + shifts
+    assert (represented, shifts, identities) == (402555, 25489, 377066)
+    return represented, shifts, identities
 
 
 def check_substitution():
@@ -285,6 +290,54 @@ def unique_even(graph):
     raise AssertionError("nonconvergence")
 
 
+def block_graph(m, half, prefix):
+    # K tests the projected root bit. U (prefix=None) is entirely high.
+    # V_n has n high blocks along each path, then periodic low blocks.
+    # Depth j has phase j mod (m+1), including the first low block.
+    period = m+1
+    start = 0 if prefix is None else prefix
+    width = 2*half+1
+    stride = width+2
+    z = (start+period)*stride
+    low, high = z+1, z+2
+    graph = []
+    for j in range(start+period):
+        head = len(graph)
+        next_head = (j+1 if j+1 < start+period else start)*stride
+        graph.append((j % period, 0, z, head+1))
+        for i in range(width):
+            good = i == half and (prefix is None or j < prefix)
+            graph.append((Z, 0, high if good else low, head+i+2))
+        graph.append((Z, 0, next_head, next_head))
+    graph.extend([(Z, 0, z, z), (D, 0, z, z),
+                  (D, 0, z+3, z+3), (Z, 1, z, z)])
+    return graph
+
+
+def check_blocks():
+    # Inspect paths through a complete repeat of the low tail and beyond.
+    cases = 0
+    for m, half, prefix in product(range(1, 6), (1, 3), (None, *range(9))):
+        g = block_graph(m, half, prefix)
+        acc = {i for i, row in enumerate(g) if row[1]}
+        good = wrapped(g, m, acc)
+        assert good == wrapped_fixedpoint(g, m, acc)
+        assert (0 in good) == (prefix is None)
+        head = 0
+        for depth in range((prefix or 0)+2*(m+1)):
+            tag, _, side, cell = g[head]
+            assert tag == depth % (m+1) and g[side] == (Z, 0, side, side)
+            for i in range(2*half+1):
+                neutral, _, slot, cell = g[cell]
+                slot_tag, _, x, y = g[slot]
+                assert neutral == Z and slot_tag == D and x == y and g[x][0] == Z
+                assert (x in acc) == (i == half and (prefix is None or depth < prefix))
+            fork, _, head, other = g[cell]
+            assert fork == Z and head == other
+        cases += 1
+    return cases
+
+
 def check_graphs():
     cases = 0
     for m in range(1, 6):
@@ -299,17 +352,6 @@ def check_graphs():
                 assert all((j in out) == (l in out or r in out)
                            for j, (_, _, l, r) in enumerate(g))
             assert 0 not in wrapped(g, m+1, set(range(len(g))))
-        # V_n as a finite prefix, then a cyclic low tail. Each high header
-        # has a fork after a D slot. Low tail has no good D slot.
-        g = wrapper_graph(m, 0)
-        for depth in range(1, 9):
-            a = len(g)
-            g.extend([(depth % (m+1), 0, a+1, a+2),
-                      (D, 0, a+3, a+3), (Z, 0, 0 if depth == 1 else a-4,
-                                          0 if depth == 1 else a-4), (Z, 1, a-1, a-1)])
-            # Use the projected root test here, independent of the D child's tail.
-            acc = {j for j in range(len(g)) if g[j][1]}
-            assert not wrapped(g, m, acc)
     for n in (1, 2):
         rows = list(product((Z, D, 0, 1), (0,), range(n), range(n)))
         for g in product(rows, repeat=n):
@@ -335,10 +377,10 @@ def check_graphs():
         graph = [(Z, 0, i+1, n+1) for i in range(n)]
         graph += [(Z, 1, n+1, n+1), (Z, 0, n+1, n+1)]
         assert (0 in unique_even(graph)) == (n % 2 == 0)
-    return cases
+    return cases, check_blocks()
 
 
-# The register example uses one register. State triples are (pc, r, clock1, clock2).
+# The register example uses one register. State tuples are (pc, r, clock1, clock2).
 # An instruction is (operation, zero/increment target, positive target).
 def step(program, state, caps):
     q, z, a, b = state
@@ -473,7 +515,8 @@ def check_pumping():
 
 
 def check_partition():
-    # All directed graphs on three names, with loops, as word incidence inputs.
+    # A mask includes the three loop decisions. Forcing all loops identifies
+    # eight masks for each reflexive relation on three names.
     names = range(3)
     choices = list(product(names, repeat=2))
     words = ("aaa", "aab", "aba")
@@ -485,9 +528,11 @@ def check_partition():
                  if all(j <= v for j, v in zip(lower(i, w), tops))}
         assert found == {(0, x), (1, y)}
     count = 0
+    relations = set()
     for mask in range(1 << len(choices)):
         edges = {p for i, p in enumerate(choices) if mask >> i & 1}
         edges.update((i, i) for i in names)
+        relations.add(frozenset(edges))
         directed = {(i, ('a', i, j)) for i, j in edges}
         directed |= {(3+j, ('a', i, j)) for i, j in edges}
         reached = {0}
@@ -520,7 +565,8 @@ def check_partition():
                                for j in range(n))
             if yes == [pow(2, n)-1]:
                 assert len([i for i in range(n) if minimal[0] >> i & 1]) == n
-    return count
+    assert count == 512 and len(relations) == 64
+    return count, len(relations)
 
 
 # FO path carrier. A word value stores the previous value and the set
@@ -740,7 +786,7 @@ def check_depth():
                         start = end+1
                     return keep
                 reduced = tuple(shorten(w) for w in marks)
-                assert all(len(y) < 2*size*period*(1 << r) and
+                assert all(len(y) < size*period*(1 << r) and
                            (len(x)-len(y)) % period == 0 for x, y in zip(marks, reduced))
                 for j, h in product(range(size), repeat=2):
                     u, v = marks[j], marks[h]
@@ -783,10 +829,11 @@ def check_depth():
 
 # A run graph vertex is (state, letter, child0, child1).
 def menu_bound(d):
-    g = 0
-    for i in range(1, d+1):
-        g = i*(1+2*g)
-    return g
+    return d if d < 2 else 3*(1 << (d-2))-1
+
+
+def stem_bound(d, r):
+    return (2*r-1)*d if r else 1
 
 
 def accepts_graph(g, pr, root=0):
@@ -889,7 +936,7 @@ def ages(g, h, audit=False, levels=None):
         if audit:
             for old, new in zip(now, nxt):
                 assert old <= new
-                assert all(rounds <= 2*len(g)*forest_size(f) for f in new-old)
+                assert all(rounds <= len(g)*forest_size(f) for f in new-old)
         if levels == rounds or nxt == now:
             return nxt
         now = nxt
@@ -908,39 +955,113 @@ def explicit_prefix(g, height, root=0):
 
 
 def reduce_run(g, pr, root, h, E, cone, stats):
-    # Construct Lemma 6 on finite presentations. Try every positional
-    # assignment until the independent lasso test accepts.
+    # Lemma 6 for a finite presentation and a fixed pattern bound h.
+    # Try positional choices, retaining only reachable state vertices.
     q = g[root][0]
     u = min((v for v in cone[root] if g[v][0] == q), key=lambda v: len(E[v]))
-    core = {v for v in cone[u] if any(g[w][0] == q for w in cone[v])}
-    assert all(E[v] == E[u] for v in core)
-    states = [q] + sorted({g[v][0] for v in core}-{q})
-    opts = [[v for v in sorted(core) if g[v][0] == s] for s in states]
+    pool = sorted(cone[u])
+    d = len({g[v][0] for v in cone[root]})
+    smaller = {g[v][0]: v for v in pool if E[v] < E[u]}
+    core = {g[v][0] for v in pool} - smaller.keys()
+    assert q in core and all(E[v] == E[u] for v in pool if g[v][0] in core)
+    states = [q] + sorted(core-{q})
+    opts = [[v for v in pool if g[v][0] == s] for s in states]
     if any(len(o) > 1 for o in opts):
         stats[0] += 1
     exits = {}
-    for v in core:
+    for v in pool:
+        if g[v][0] not in core:
+            continue
         for w in g[v][2:]:
-            if w not in core and w not in exits:
-                assert q not in {g[t][0] for t in cone[w]}
-                exits[w] = reduce_run(g, pr, w, h, E, cone, stats)
-                stats[1] += 1
+            if g[w][0] in core or w in exits:
+                continue
+            z = w if E[w] < E[u] else smaller[g[w][0]]
+            assert E[z] < E[u] and E[z] <= E[w] and g[z][0] == g[w][0]
+            assert not core.intersection(g[t][0] for t in cone[z])
+            exits[w] = reduce_run(g, pr, z, h, E, cone, stats)
+            assert len(exits[w]) <= menu_bound(d-len(core))
+            stats[1] += 1
     for reps in product(*opts):
-        candidate = [None]*len(states)
-        for i, v in enumerate(reps):
+        chosen = dict(zip(states, reps))
+        live = [q]
+        for s in live:
+            for w in g[chosen[s]][2:]:
+                if g[w][0] in core and g[w][0] not in live:
+                    live.append(g[w][0])
+        candidate = [None]*len(live)
+        for i, s in enumerate(live):
+            v = chosen[s]
             sons = []
             for w in g[v][2:]:
-                if w in core:
-                    sons.append(states.index(g[w][0]))
+                if g[w][0] in core:
+                    sons.append(live.index(g[w][0]))
+                elif d == 2 and len(core) == 1 and sons and sons[0] != 0:
+                    # Both exits can use the first constant unfolding.
+                    assert len(exits[w]) == 1 and candidate[sons[0]][0] == g[w][0]
+                    sons.append(sons[0])
                 else:
                     offset = len(candidate)
                     sons.append(offset)
-                    candidate.extend((s, a, l+offset, r+offset) for s, a, l, r in exits[w])
+                    candidate.extend((t, a, l+offset, r+offset) for t, a, l, r in exits[w])
             candidate[i] = g[v][:2]+tuple(sons)
+        assert len(candidate) <= menu_bound(d)
         if parity_via_lassos(candidate, pr):
             return tuple(candidate)
         stats[2] += 1
     raise AssertionError('no positional strategy for an accepting presentation')
+
+
+def check_sharp_bounds():
+    for d in range(1, 33):
+        for k in range(1, d+1):
+            if (d, k) != (2, 1):
+                assert (k+1)*(menu_bound(d-k)+1) <= menu_bound(d)+1
+    # In the two-state exception the actual children have disjoint alphabets.
+    split = ((0, 0, 1, 2), (1, 1, 1, 1), (1, 2, 2, 2))
+    E = ages(split, 4, True)
+    tiny = reduce_run(split, (1, 0), 0, 4, E, reach(split), [0]*3)
+    assert len(tiny) == 2 and tiny[0][2:] == (1, 1)
+    assert ages(tiny, 4, True)[0] <= E[0]
+    # An exit can have the whole root pattern set even when its state
+    # also occurs in a smaller cone elsewhere. Only the latter is used.
+    reroute = ((0, 0, 1, 2), (1, 0, 1, 2), (1, 1, 2, 2))
+    E = ages(reroute, 4, True)
+    assert E[0] == E[1] and E[2] < E[0]
+    tiny = reduce_run(reroute, (1, 0), 0, 4, E, reach(reroute), [0]*3)
+    assert tiny == ((0, 0, 1, 1), (1, 1, 1, 1))
+    assert ages(tiny, 4, True)[0] <= E[0]
+    # Level alphabets in the lower bound. In the last level the letter
+    # records the parent. Earlier letters are unique in the entire tree.
+    for d in range(2, 6):
+        count = 2**(d-1)-1
+        g = []
+        for i in range(count):
+            layer = (i+1).bit_length()-1
+            if layer == d-2:
+                j = count+i-(2**(d-2)-1)
+                g.append((layer, i, j, j))
+            else:
+                g.append((layer, i, 2*i+1, 2*i+2))
+        for i in range(count, count+2**(d-2)):
+            g.append((d-1, i, i, i))
+        E = ages(g, 2, True)
+        assert len(g) == menu_bound(d)
+        assert len(reduce_run(g, (0,)*d, 0, 2, E, reach(g), [0]*3)) == len(g)
+        for i in range(count):
+            assert ((i, ()), (i, ())) not in E[0]
+            assert ((i, ((i, ()),)),) not in E[0]
+            if g[i][0] == d-2:
+                options = [j for j in range(count, len(g)) if ((i, ((j, ()),)),) in E[0]]
+                assert options == [g[i][2]]
+    # The b-th red point along a chain occurs at level bG.
+    for size, b in product(range(1, 5), range(1, 5)):
+        g = [(0, int(i+1 == size), (i+1) % size, (i+1) % size) for i in range(size)]
+        chain = ()
+        for _ in range(b):
+            chain = ((1, chain),)
+        assert chain in ages(g, b, True, levels=b*size)[0]
+        if b*size > 1:
+            assert chain not in ages(g, b, True, levels=b*size-1)[0]
 
 
 @lru_cache(maxsize=4096)
@@ -949,6 +1070,7 @@ def untyped_age_root(shape, h):
 
 
 def check_menu():
+    check_sharp_bounds()
     count = 0
     stats = [0, 0, 0]
     for n in (1, 2, 3):
@@ -1004,9 +1126,9 @@ def check_stems():
         for k in range(4):
             for marks in combinations(paths, k):
                 nodes = {''} | {w[:i] for w in marks for i in range(len(w)+1)}
-                special = {''} | set(marks) | {w for w in nodes
+                special = set(marks or ('',)) | {w for w in nodes
                                                if w+'0' in nodes and w+'1' in nodes}
-                assert len(special) <= 2*k+1
+                assert len(special) <= max(1, 2*k-1)
                 embed = {}
 
                 def build(old, new):
@@ -1016,6 +1138,8 @@ def check_stems():
                         while pos not in special:
                             by_state[at(g, pos)[0]] = pos
                             pos = next(pos+i for i in '01' if pos+i in nodes)
+                        # A special endpoint can also replace a repeated state.
+                        by_state[at(g, pos)[0]] = pos
                         old = by_state[at(g, old)[0]]
                     embed[new] = old
                     for bit in '01':
@@ -1024,7 +1148,8 @@ def check_stems():
                 build('', '')
                 compressed += int(len(embed) < len(nodes))
                 assert set(marks) <= set(embed.values())
-                assert len(embed) <= (2*k+1)*(d+1)
+                assert at(g, embed[''])[0] == at(g, '')[0]
+                assert len(embed) <= stem_bound(d, k)
                 tails = {}
                 for x, y in embed.items():
                     for i in '01':
@@ -1049,10 +1174,11 @@ def check_stems():
     assert compressed > 0
     for d in range(1, 9):
         for c in range(16):
-            j = (2*c+1)*(d+1)
+            j = stem_bound(d, c)
             b = j+(j+1)*(pow(2, c+1)-1)
             assert b >= c and b == j+sum((j+1)*pow(2, i) for i in range(c+1))
-            assert 2*(c+1)*menu_bound(d) >= (2*(c+1)-1)*menu_bound(d)
+            assert all(stem_bound(d, r) <= j for r in range(c+1))
+            assert (c+1)*menu_bound(d) >= c+1
     return cases, compressed
 
 
@@ -1152,13 +1278,41 @@ def check_certificates():
     return cases, successes, skipped, swapped
 
 
+def binary_diagrams(n):
+    # Equality classes in order of first occurrence, with one parent
+    # per class or -1 for a root. Realize siblings at incomparable addresses.
+    def partitions(xs=(), k=0):
+        if len(xs) == n:
+            yield xs, k
+        else:
+            for x in range(k+1):
+                yield from partitions(xs+(x,), max(k, x+1))
+
+    seen = set()
+    for xs, k in partitions():
+        for parents in product(range(-1, k), repeat=k):
+            addresses = {}
+            for _ in range(k):
+                for x, p in enumerate(parents):
+                    if p == -1 or p in addresses:
+                        addresses[x] = addresses.get(p, '') + '1'*x + '0'
+            if len(addresses) < k:
+                continue  # Some parent chain never reaches a root.
+            for colours in product((0, 1), repeat=k):
+                t = tree((addresses[x] for x in range(k)), colours)
+                a = diagram(t, xs)
+                assert a not in seen
+                seen.add(a)
+    return seen
+
+
 def check_quantifiers():
-    # Compare single-test synthesis to explicit universal matrices.
+    # Check the diagram count and compare single-test synthesis to matrices.
+    for i, expected in enumerate((1, 2, 14, 166, 2854)):
+        assert len(binary_diagrams(i)) == expected
     ts = [tree(('', '0', '1'), bits) for bits in product((0, 1), repeat=3)]
-    for t in ts:
-        assert len({diagram(t, us) for us in seqs(t, 2)}) <= sum(
-            pow(2, i)*pow(4, i*i) for i in range(3))
     atoms = sorted({diagram(t, (x, y)) for t in ts for x in range(3) for y in range(3)})
+    assert set(atoms) == binary_diagrams(2)
     idx = {a: i for i, a in enumerate(atoms)}
     # Complete sets of possible second answers per choice of first witness.
     rows = [{sum(1 << i for i in {idx[diagram(t, (x, y))] for y in range(3)})
@@ -1181,6 +1335,18 @@ def check_quantifiers():
             test = all(i in covered for i in range(8) if pos >> i & 1)
             assert test == any(not m & neg and not pos & ~m for m in unions)
             count += 1
+    # Reuse the first existential witness as the pivot. Every code must
+    # still be realizable for each fixed value of that witness.
+    for length in range(4):
+        bits = (max(1, length)-1).bit_length()
+        codes = [{sum((a == x) << i for i, a in enumerate(word))
+                  for word in product((0, 1), repeat=bits)} for x in (0, 1)]
+        assert all(row == set(range(1 << bits)) for row in codes)
+        for matrices in product(range(16), repeat=length):
+            union = any(m & 3 == 3 or m & 12 == 12 for m in matrices)
+            selected = any(all(j < length and matrices[j] >> (2*x+y) & 1
+                               for y in (0, 1)) for x in (0, 1) for j in codes[x])
+            assert selected == union
     # Taking one tuple for all negatives differs at a fixed width from
     # refuting each negative by some tuple. Use two monochrome singletons.
     p = (('', 0), ('1', 1))
@@ -1582,17 +1748,17 @@ def check_boundaries():
 def main():
     for title, routine in (
         ("record/game pairs", check_records),
-        ("comb first-round index sets", check_hiding),
+        ("comb (represented nonempty sets, shift_indices calls, identity cases)", check_hiding),
         ("marked skeleton compressions", check_depth),
         ("substitution and child-cone tuples", check_substitution),
-        ("graph and context cases", check_graphs),
+        ("graphs (context cases, U and V_n block presentations)", check_graphs),
         ("FO path carrier graph comparisons", check_carrier),
         ("pointer systems", check_pointers),
         ("refinement tests", check_refinement),
         ("register graph vertices", check_observation),
         ("unary pumping cases", check_pumping),
-        ("incidence graph cases", check_partition),
-        ("budget and graph boundary cases", check_boundaries),
+        ("incidence (input masks, distinct reflexive relations)", check_partition),
+        ("boundaries (depth pairs, unique-red graphs, delayed first marks)", check_boundaries),
         ("named infinite presentations (cases, persistent, one-point replies)",
          check_unfolded_certificates),
         ("mixed profiles (all, partial)", check_mixing),
@@ -1600,10 +1766,10 @@ def main():
         ("arbitrarily coupled sign specifications", check_joint_signs),
         ("synchronized track pairs", check_tracks),
         ("marked stems (all, shortened)", check_stems),
-        ("tall certificates (cases, hits, skipped edges, swapped sons)", check_certificates),
+        ("tall certificates (cases, hits, shapes skipping edges, shapes reversing children)", check_certificates),
         ("first-witness synthesis pairs", check_quantifiers),
         ("latest-appearance records", check_rabin),
-        ("parity menu reductions (choices, exits, rejected strategies)", check_menu),
+        ("parity menu (accepted inputs, (branching choices, exit subproblems, rejected strategies))", check_menu),
     ):
         print("PASS", title, routine(), flush=True)
     print("Finite checks passed. General boundedness is proved in the paper.")

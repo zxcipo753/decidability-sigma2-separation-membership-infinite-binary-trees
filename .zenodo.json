@@ -3,7 +3,7 @@
   "upload_type": "publication",
   "publication_type": "preprint",
   "publication_date": "2026-12-30",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "creators": [
     {
       "name": "Peng, Qian",
@@ -14,5 +14,5 @@
       "orcid": "0009-0008-3096-1669"
     }
   ],
-  "description": "We prove that Sigma_2[<] separation, membership, and covering are decidable for regular languages of full infinite binary trees. Automata may distinguish the two directions and use arbitrary Rabin or parity conditions. Formulas have letter predicates, equality, and strict ancestry. The procedure constructs separators and finite covers and gives computable bounds on the lengths of both quantifier blocks. It also decides Pi_2[<] separation and Delta_2[<] membership. The proof replaces the unnamed parts of an accepting run on a negative tree by unfoldings of a finite list of graphs. The size bound depends only on the number of states. For any prescribed pattern size we can choose replacements that introduce no new patterns up to that size. A finite part of the resulting run can be displayed inside a positive tree using its induced ancestor order. Two changes of budget identify separation with boundedness of a cost weak monadic second-order formula on the positive language. We also give an effective reduction that raises the alternation level by two and preserves separation even under Boolean closure at the target level. Partitioning a regular domain by two Sigma_k[<] sentences with prescribed answers is recursively enumerable complete for every fixed k >= 2."
+  "description": "We decide Sigma_2[<] separation, membership and finite covering for regular languages of full infinite binary trees. For Pi_2[<] we decide separation and membership, and for Delta_2[<] we decide membership. The input automata may distinguish directions and use arbitrary parity or Rabin conditions. Formulas use letters, equality and strict ancestry. We construct separators and finite Sigma_2[<] covers with computable bounds on both block lengths. An unmarked continuation of an accepting run can be replaced by a finite accepting graph whose unfolding introduces no new finite induced patterns. For d ≥ 2 parity states, the sharp bound over finite alphabets is 3 × 2^(d−2) − 1 vertices. Every pattern on b points in a graph unfolding occurs within the first bG levels, where G is the number of vertices. These bounds reduce the search for a uniform witness to cost domination on the positive language. We also give a reduction raising the alternation level by two and show that partition by two Sigma_k[<] sentences with prescribed answers on a regular domain is recursively enumerable complete for every fixed k ≥ 2."
 }
