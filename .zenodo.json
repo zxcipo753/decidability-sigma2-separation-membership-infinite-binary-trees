@@ -1,0 +1,18 @@
+{
+  "title": "Decidability of Sigma_2[<] Separation, Membership, and Covering for Regular Languages of Infinite Binary Trees",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-30",
+  "version": "1.0.0",
+  "creators": [
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485"
+    },
+    {
+      "name": "Wu, Peiwei",
+      "orcid": "0009-0008-3096-1669"
+    }
+  ],
+  "description": "We prove that Sigma_2[<] separation, membership, and covering are decidable for regular languages of full infinite binary trees. Automata may distinguish the two directions and use arbitrary Rabin or parity conditions. Formulas have letter predicates, equality, and strict ancestry. The procedure constructs separators and finite covers and gives computable bounds on the lengths of both quantifier blocks. It also decides Pi_2[<] separation and Delta_2[<] membership. The proof replaces the unnamed parts of an accepting run on a negative tree by unfoldings of a finite list of graphs. The size bound depends only on the number of states. For any prescribed pattern size we can choose replacements that introduce no new patterns up to that size. A finite part of the resulting run can be displayed inside a positive tree using its induced ancestor order. Two changes of budget identify separation with boundedness of a cost weak monadic second-order formula on the positive language. We also give an effective reduction that raises the alternation level by two and preserves separation even under Boolean closure at the target level. Partitioning a regular domain by two Sigma_k[<] sentences with prescribed answers is recursively enumerable complete for every fixed k >= 2."
+}

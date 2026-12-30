@@ -1,0 +1,752 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[textwidth=6.16in,textheight=9.12in,centering,footskip=26pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array,microtype}
+\usepackage{xcolor}
+\definecolor{ink}{RGB}{30,48,65}
+\usepackage[colorlinks=true,allcolors=ink,bookmarksnumbered=true]{hyperref}
+\hypersetup{pdftitle={Decidability of Sigma\_2[<] Separation, Membership, and Covering for Regular Languages of Infinite Binary Trees},pdfauthor={Qian Peng and Peiwei Wu}}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt,leftmargin=*}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\FO}{\mathrm{FO}}
+\newcommand{\MSO}{\mathrm{MSO}}
+\newcommand{\BS}{\mathcal B\Sigma}
+\newcommand{\spc}{\mathcal T}
+\newcommand{\A}{\mathcal A}
+\newcommand{\NN}{\mathbb N}
+\newcommand{\dom}{\{0,1\}^{*}}
+\newcommand{\rel}[2]{\preceq_{#1}^{#2}}
+\newcommand{\mut}[2]{\simeq_{#1}^{#2}}
+\newcommand{\rankeq}[1]{\equiv_{#1}}
+\newcommand{\sep}{\operatorname{Sep}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\Valid}{\operatorname{Valid}}
+\newcommand{\Leaf}{\operatorname{Leaf}}
+\newcommand{\cone}[2]{#1{\downarrow}#2}
+\newcommand{\doi}[1]{\mbox{\href{https://doi.org/#1}{\textsc{doi}\,\nolinkurl{#1}}}}
+\setlength{\emergencystretch}{1.6em}
+\setlength{\parindent}{1.35em}
+\clubpenalty=8000
+\widowpenalty=8000
+\displaywidowpenalty=4000
+\raggedbottom
+\title{Decidability of $\Sigma_2[<]$ Separation, Membership, and Covering for Regular Languages of Infinite Binary Trees}
+\author{Qian Peng\thanks{Corresponding author: \texttt{qianpeng@student.unimelb.edu.au}} \and Peiwei Wu}
+\date{December 30, 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We prove that $\Sigma_2[<]$ separation, membership, and covering are decidable for regular languages of full infinite binary trees. Automata may distinguish the two directions and use arbitrary Rabin or parity conditions. Formulas have letter predicates, equality, and strict ancestry. The procedure constructs separators and finite covers and gives computable bounds on the lengths of both quantifier blocks. It also decides $\Pi_2[<]$ separation and $\Delta_2[<]$ membership.
+
+The proof replaces the unnamed parts of an accepting run on a negative tree by unfoldings of a finite list of graphs. The size bound depends only on the number of states. For any prescribed pattern size we can choose replacements that introduce no new patterns up to that size. A finite part of the resulting run can be displayed inside a positive tree using its induced ancestor order. Two changes of budget identify separation with boundedness of a cost weak monadic second-order formula on the positive language.
+
+We also give an effective reduction that raises the alternation level by two and preserves separation even under Boolean closure at the target level. Partitioning a regular domain by two $\Sigma_k[<]$ sentences with prescribed answers is recursively enumerable complete for every fixed $k\ge 2$.
+\end{abstract}
+
+\section{Introduction}
+
+Consider two properties of a tree labelled by zeros and ones. The first asks for a cone consisting entirely of ones. The second asks for a branch carrying infinitely many ones. In either case, cutting the tree at any finite depth gives the same rule. The answer is the disjunction of the answers at the cut. Even with arbitrary infinite side trees, each property has just two classes under substitution into a single hole. Yet the first property has the sentence
+\[
+        \exists x\,\forall y\, (x\le y\ \longrightarrow\ P_1(y)),
+\]
+whereas the second lies outside first-order logic, as we prove in Section~\ref{sec:branch}. On the tree with ones along a single branch and zeros elsewhere, the two answers differ.
+
+What should one keep at a cut? A run can postpone an obligation past any finite prefix. We keep a choice of \emph{accepted infinite continuations}. For a negative automaton with $d$ states, graphs of size at most $g(d)=d(1+2g(d-1))$, with $g(0)=0$, suffice for every finite pattern size. Cost-WMSO domination then tests whether the required display depths are uniformly bounded.
+
+\subsection{The decision problem}
+
+A tree over a finite nonempty alphabet $A$ is a function $t\colon\dom\to A$. Write $\spc_A$ for this space and $\cone{t}{v}$ for the tree $w\mapsto t(vw)$. The strict prefix relation $<$ is ancestry, $\le$ is its reflexive closure, and $x\parallel y$ means that neither node is an ancestor of the other, even weakly. The signature of $\FO[<]$ consists of $<$, equality and the predicates $P_a$ for $a\in A$. In particular it has no root constant, child predicates or directions. A formula can define the child relation using a universal quantifier. That cost will matter in the reductions.
+
+We suppress $[<]$ when the signature is clear. A $\Sigma_k$ sentence has at most $k$ alternating blocks starting existentially, with a quantifier-free matrix. Empty blocks, padding and Boolean constants are allowed. Write $\Pi_k$ for the dual class and $\BS_k$ for the Boolean closure. We use the same letters for classes of languages. For $P,N\subseteq\spc_A$ write
+\begin{equation}\label{eq:sep}
+ \sep(\mathcal C,P,N)\quad\Longleftrightarrow\quad
+ \exists L\in\mathcal C\quad P\subseteq L\subseteq\spc_A\setminus N .
+\end{equation}
+Membership is the case $N=\spc_A\setminus P$. In covering, the input consists of $P$ and a finite list $N_1,\ldots,N_s$. A finite family in $\mathcal C$ must cover $P$, and each of its members must miss at least one $N_i$. Different members can miss different languages. All input languages are regular.
+
+Theorem~\ref{thm:main} answers these questions for $\Sigma_2$. The crucial asymmetry is that after existential witnesses have been named in a positive tree, the only remaining challenge comes from the negative side. Its answer need preserve just a finite induced diagram. We exploit this twice, first when compressing a run and then when placing fragments of its unfolding in the positive tree.
+
+\subsection{Relation to earlier work}
+
+For finite unranked forests, Boja\'nczyk and Segoufin~\cite{bs} characterized $\Sigma_2\cap\Pi_2$ effectively by algebraic equations. An infinite branch can avoid every hole of a context. Regular tree algebras in the sense of Blumensath~\cite{blu} retain operations on infinite trees. Section~\ref{sec:contexts} isolates what is lost when one truncates the available operations even while retaining the entire set of ground classes.
+
+There is also a topological distinction. Boja\'nczyk and Place~\cite{bp} treat Boolean combinations of open sets. Boja\'nczyk, Cavallari, Place and Skrzypczak~\cite{bcps} decide, among other classes, the Borel class $\Delta^0_2$ for regular infinite-tree languages. The first example above already lies outside $\Delta^0_2$. Indeed it is a countable union of closed sets with empty interior, one for each possible cone root. It is dense, since any finite specification leaves a whole cone untouched. If the complement were a countable union of closed sets, those sets too would have empty interior. Successively extending a finite prefix to avoid each closed set in both lists would then produce a tree in neither language. The quantifier classes in~\eqref{eq:sep} therefore require a different test.
+
+For comparison, Benerecetti, Della Monica, Matteo, Mogavero and Puppis give automata characterizations of first-order expressiveness on unordered infinite trees~\cite[Corollaries 5.4 and 7.7]{hta}. Their results on words-on-trees languages~\cite[Theorem 29]{wot} address definability when a single word language constrains every branch. Neither preprint is used in our proofs. The automata results used for the decision step are Rabin's theorem~\cite{rabin}, the effective translation of Vanden Boom~\cite[Theorem 2]{vb} and the domination theorem of Colcombet, Kuperberg, L\"oding and Vanden Boom~\cite[Theorem 7]{cklv}.
+
+The lift and partition results below delimit the two-block argument. General separation and membership for $\Sigma_k[<]$ at fixed $k\ge3$ and for unrestricted $\FO[<]$ remain open.
+
+\section{Finite comparisons and uniform witnesses}\label{sec:games}
+
+Our first task is to separate two issues. For a fixed block length there is a finite calculation on the two automata. The decision problem asks whether some block length works for \emph{all} positive trees. The order of choices in a two-block formula will give us a way to test this uniformity.
+
+\subsection{Automata and games}
+
+We use nondeterministic top-down parity automata. A transition $(q,a,q_0,q_1)$ specifies the current state, letter and ordered child states. A run starts in an initial state and on every branch the greatest priority seen infinitely often must be even. The automata may use directions throughout. We use the effective correspondence with monadic second-order logic on the ordered binary tree, including Boolean operations, projection and decidable emptiness~\cite{rabin}.
+
+An input with a Rabin condition can first be converted to parity. Along each branch keep a latest-appearance record, initially any permutation of the states. Move the state just read from position $i$ to the front, numbering from one. For the set $R$ in the first $i$ places, emit $2i$ if some Rabin pair $(E,F)$ has $R\cap E=\varnothing$ and $R\cap F\ne\varnothing$. Otherwise emit $2i-1$. Eventually the $m$ recurrent states occupy the first $m$ places. The old position $m$ must occur infinitely often, since otherwise its occupant would eventually remain there unread. No larger position recurs. Thus the greatest recurrent priority has the required parity. Storing the record and emitted priority in the run states implements the monitor simultaneously on all branches.
+
+For a tuple $\bar x$ in a tree $t$, the diagram $\diag_t(\bar x)$ records all labels, equalities and strict ancestor relations, including their failures. A \emph{pattern} is the induced labelled order on a finite set of distinct points. An embedding is an injection preserving labels and both preserving and reflecting ancestry. It can move the root, skip edges and interchange directions. A diagram is a pattern together with a list of its coordinates, possibly with repetitions.
+
+Fix $b\ge1$. In the $i$-round game Spoiler chooses a tuple of length at most $b$ in each round, starting on the left and alternating sides. Duplicator replies with a tuple of equal length on the other side. Empty tuples are allowed. All coordinates persist. Duplicator wins if the final diagrams agree, including any parameters paired at the start. Write $u\rel{i}{b}v$ for a win and $u\mut{i}{b}v$ for wins in both directions. For ordinary first-order rank $r$, write $u\rankeq{r}v$ for a win in the symmetric game with $r$ individual moves and free choice of side.
+
+\begin{lemma}[Finite records]\label{lem:records}
+For fixed $i,b$ and parameter length, comparison is an effective preorder on finitely many records. For regular $P,N$ one can compute the records realized on either side. Moreover,
+\begin{equation}\label{eq:games}
+ \neg\sep(\Sigma_i,P,N)\quad\Longleftrightarrow\quad
+ \forall b\ge1\ \exists p\in P\ \exists n\in N\quad p\rel{i}{b}n .
+\end{equation}
+For $\BS_i$ one replaces $\rel{i}{b}$ by $\mut{i}{b}$. For $\FO$ one uses $\rankeq{r}$ at every rank $r$.
+\end{lemma}
+\begin{proof}
+At zero the record is the current diagram. At $i>0$ retain it and, for every $0\le j\le b$, the set of records at $i-1$ obtained by appending a $j$-tuple. With $a$ parameters only arities up to $a+ib$ occur. Old diagrams must agree and each left extension record $c$ must have a right reply $d$ of the same length with $d\rel{i-1}{b}c$. This recursion gives reflexivity and transitivity.
+
+At zero use all quantifier-free tests modulo truth tables. At each further step take positive Boolean combinations of quantifier-free tests and tests $\exists\bar z\,\neg\psi$, with $|\bar z|\le b$ and $\psi$ a preceding test. Induction on the remaining rounds shows that the preorder preserves these tests. Conversely, for a left extension without a reply, each possible right extension has a preceding test true there and false on the left extension. Negate their finite disjunction under the existential tuple. This distinguishes the two records. There are only finitely many tests up to truth tables at each step. On nonempty structures they prenex into $\Sigma_i$ by renaming variables, padding and merging blocks. The merged width may increase. Every prenex $\Sigma_i$ sentence is covered at some budget.
+
+If a budget has no comparable pair, conjoin the true tests of each positive record and disjoin over those records. The result separates. A separator conversely excludes comparisons at its prenex width. Full truth assignments give the Boolean case. For rank, allowing the first move on either side and iterating the one-variable construction gives precisely the rank classes.
+
+To compute realizability, mark parameters by singleton tracks. For a proposed extension record project out its new tracks. Complement for absence, then intersect all presence and absence requirements with the input language. Singleton ancestry is regular, so induction and emptiness give the claim.
+\end{proof}
+
+\begin{lemma}[Substitution and round loss]\label{lem:sub}
+In identical labelled skeletons with a common antichain of holes, simultaneous substitution of comparable trees preserves the comparison, with any paired skeleton parameters fixed. This holds for countably many holes and also for $\rankeq{r}$. Uniform relabelling preserves a win. For $i>0$, $u\rel{i}{b}v$ implies $u\mut{i-1}{b}v$.
+\end{lemma}
+\begin{proof}
+Copy skeleton nodes. In each hole play the local game, using empty tuples in idle rounds. Relations to other pieces depend only on the hole addresses. In the symmetric game spend a local move only when that hole is visited. Relabelling preserves diagram equality. Truncating play gives one lower comparison, and an empty first move gives the reverse.
+\end{proof}
+
+\begin{lemma}[Intervals]\label{lem:interval}
+Two finite linear orders of equal length or both of length at least $2^r-1$ agree to rank $r$. The same holds for strings of copies of a fixed one-hole context with the same final filling, even with infinite side trees.
+\end{lemma}
+\begin{proof}
+With $s$ moves left keep paired gaps equal or both of size at least $2^s-1$. In a large gap copy a distance smaller than $2^{s-1}-1$ from the nearer end if there is one. Otherwise leave at least $2^{s-1}-1$ sites on each side. A repeated position has its old mate. For contexts play on copy indices, matching relative positions exactly. An earlier node lies above a later copy precisely when it lies above its own exit. This also preserves relations to the final filling.
+\end{proof}
+
+\subsection{The order of the two choices}\label{sec:choices}
+
+For finite $X$ in $p$, a \emph{reply} at width $b$ consists of $n\in N$ and an embedding $j\colon X\to n$ satisfying
+\begin{equation}\label{eq:reply}
+ \forall Z\subseteq n,\ |Z|\le b\quad
+ \exists e\colon j(X)\cup Z\hookrightarrow p
+ \quad e(j(x))=x\quad(x\in X).
+\end{equation}
+Here and below a subset of a tree means a subset of its nodes. The embedding $e$ may change with $Z$. Call $X$ an \emph{obstruction} if there is no such reply.
+
+\begin{proposition}[Uniform witnesses]\label{prop:obs}
+$\sep(\Sigma_2,P,N)$ holds exactly when
+\begin{equation}\label{eq:criterion}
+ \exists b\ge1\ \forall p\in P\ \exists X\subseteq p\quad
+ |X|\le b\ \text{ and } X\text{ is an obstruction at width }b .
+\end{equation}
+\end{proposition}
+\begin{proof}
+Take the first witnesses of a separator in $p$ and bound both blocks by $b$. A reply would transfer the universal matrix to $n$, since repeated coordinates and overlaps with the names are recorded. Conversely order $X$, require its diagram existentially, and universally exclude every extension diagram by at most $b$ coordinates absent from $p$ over this tuple. The resulting test holds at $p$. A model in $N$ would give~\eqref{eq:reply}. At this budget there are finitely many tests, so disjoining those missing $N$ suffices, including the empty disjunction if $P$ is empty.
+\end{proof}
+
+The same $X$ has to work against all of $N$. For instance, let the colours of $p$ alternate by depth and take the two monochrome trees as negatives. Each negative separately misses a colour. But for a single point of $p$, choose the monochrome tree of its colour and send the point to the root. An extra point can be matched by equality or by a strict descendant of the same colour in $p$. At width two, naming both colours suffices.
+
+\section{Deciding separation and covering}\label{sec:main}
+
+\begin{theorem}\label{thm:main}
+Given arbitrary Rabin or parity tree automata for regular languages of full infinite binary trees, one can decide $\Sigma_2[<]$ separation, membership and covering. On positive instances one can construct the separating sentence or a finite cover, with computable bounds on both block lengths. Separation and membership for $\Pi_2[<]$ are decidable as well.
+\end{theorem}
+
+We first convert Rabin inputs to parity by the record construction of Section~\ref{sec:games}. Fix a parity automaton $\A$ for $N$, with state set $Q$, initial set $I$, and $d=|Q|\ge1$, adding an unused state if necessary. Suppose that after naming $X$ we want to find a reply as in~\eqref{eq:reply}. A finite set in $p$ can describe the beginning of a negative run, but cannot by itself enforce the acceptance condition at infinity. We first show that the unmarked continuations of this run can be chosen from a fixed finite list. We will then describe exactly what finite part of such a run needs to be seen in $p$.
+
+\subsection{A finite menu of accepted continuations}\label{sec:menu}
+
+A \emph{run graph} is a finite rooted directed graph with a state, a letter and two ordered successors at each vertex, satisfying the transition relation. Unfolding it gives both a tree and a run. A graph is accepting if and only if no reachable directed cycle has odd maximum priority. Indeed, a rejecting branch eventually avoids priorities above its odd recurrent maximum. Between two visits to a recurrent vertex of that maximum there is a closed walk from which one can extract a cycle through that vertex. Conversely a bad cycle can be repeated. Hence accepting graphs up to any given size can be listed effectively.
+
+Define the size bound by
+\begin{equation}\label{eq:g}
+        g(0)=0,\qquad g(d)=d(1+2g(d-1))\qquad(d\ge1).
+\end{equation}
+
+\begin{lemma}[Finite menu]\label{lem:menu}
+If $t$ has an accepting run from $q$, then for each $h\ge0$ there is an accepting run graph from $q$ with at most $g(d)$ vertices such that every pattern on at most $h$ points of its unfolding embeds in $t$.
+\end{lemma}
+\begin{proof}
+We induct on the number of available states, with the zero-state case vacuous. Fix an accepting run on $t$. For a node $v$ let $E(v)$ be the set of isomorphism types of patterns of size at most $h$ in $\cone{t}{v}$, forgetting the run. These sets decrease under descent and lie in a finite universe. Choose an occurrence $u$ of $q$ minimizing $E(u)$ under inclusion. Inside its cone keep as the \emph{core} the nodes $v$ at or below which $q$ occurs. For every such $v$ choose a descendant $w\ge v$ in state $q$. Then
+\[
+                 E(u)\supseteq E(v)\supseteq E(w)=E(u).
+\]
+This equality concerns the whole cone, including the parts outside the core. Each child cone leaving the core has no occurrence of $q$. Induction, with transitions restricted to the other states, supplies an accepting replacement from its own entrance state of size at most $g(d-1)$ introducing no new pattern through size $h$.
+
+Consider a finite game at the states seen in the core. The first player selects a transition occurring there, the two flags specifying which children stay in the core, and a permitted replacement graph for each exit. All data in one choice must be justified by the \emph{same} occurrence. There are only finitely many choices up to graph isomorphism. The second player picks a direction. An exit wins immediately for the first player. Otherwise the game continues at the chosen child state with the original parity condition. Intermediate positions may repeat the source priority. Following actual addresses from $u$ gives a winning strategy from $q$.
+
+For clarity, the positional fact used here follows by induction on the size of a finite parity arena, with exits made absorbing. Let player $a$ favour the greatest priority and let $A$ be that player's attractor to its vertices. An attractor is built by adjoining own positions with some successor inside and opposing positions with all successors inside. Moving to an earlier layer forces the target. Solve the complement of $A$ by induction. If the opponent wins nowhere there, $a$ uses that strategy off $A$, attracts on $A$, and moves freely at the target. Either the target recurs or the play eventually wins off $A$. Otherwise let $B$ be the opponent's attractor in the full arena to its nonempty winning region in the subgame. That region remains winning, since $a$ cannot leave the complement of $A$ there and the opponent can stay. Solve the complement of $B$ by induction. The opponent adds $B$ to its winning region, switching to attraction on entry, and $a$ can keep its remaining winning region outside $B$. The prescribed choices are positional in both cases.
+
+Fix a positional winning choice at each reachable core state. Retain one vertex per such state, attaching the chosen exit graphs. This costs at most $d+2d g(d-1)$ vertices. A branch staying in the core wins by the strategy, and a branch leaving it wins by the corresponding graph.
+
+It remains to justify the change of addresses. At any reachable core vertex of the new unfolding, take at most $h$ selected nodes. We prove by induction on their maximum depth that their pattern belongs to $E(u)$. The empty selection is automatic. For each continuing child the selected part belongs by induction to $E(u)$, which equals the pattern set of the \emph{actual child} of an occurrence justifying the chosen move. For an exit the same inclusion into that child's pattern set follows from the replacement. Place the two parts independently in those child cones. If the current vertex was selected, add the justifying occurrence itself, which also proves the depth-zero case. The result belongs to $E(u)$ by the core equality. At the starting vertex this gives the desired embedding in $t$.
+\end{proof}
+
+The proof chooses a core inside an infinite run only to establish existence. The algorithm takes \emph{all} accepting graphs through the bound~\eqref{eq:g}, grouped by entrance state. This list is independent of $h$. In particular no computation of $E(v)$ on an arbitrary input tree is required.
+
+\subsection{Keeping the names and shortening a pattern}
+
+A \emph{stem} is a nonempty finite prefix-closed set of run addresses. Its missing child addresses are the tail roots. A stem of size $s$ has $s+1$ tail roots, since $s-1$ of its $2s$ child edges stay inside. A \emph{menu tree} starts in $I$, uses valid transitions on a stem, and continues from every tail root with one of the listed graphs in the required state. It belongs to $N$.
+
+\begin{lemma}[Retaining names]\label{lem:stem}
+Let $n\in N$ have $r$ distinct named nodes and fix $h\ge0$. There is a menu tree with these names on its stem and with the same named diagram. Every diagram on the names and at most $h$ additional nodes in this tree embeds in $n$ over the names. The stem has size at most
+\begin{equation}\label{eq:j}
+                       J(r)=(2r+1)(d+1).
+\end{equation}
+\end{lemma}
+\begin{proof}
+In an accepting run take the paths to the names, always including the root. Declare the root, names and branch points of this union special. For $r>0$ every leaf is named, so there are at most $r-1$ branch points. In all cases there are at most $2r+1$ special nodes.
+
+Within any string of nonspecial nodes between consecutive specials, replace the cone at a repeated state's earlier occurrence by the cone at the later occurrence. No name is lost. The parent transition still holds and deletion of a finite segment preserves parity. The new tree embeds into the old by prefix substitution in the changed cone and identity elsewhere, carrying moved names to their originals. Repetition leaves at most $d$ nonspecial nodes per string, giving~\eqref{eq:j}. Use this union as the stem. Apply Lemma~\ref{lem:menu} at width $h$ independently at its missing children. Positions in one tail have identical relations to the stem, and distinct tails are incomparable. Thus the tail embeddings combine with the identity on the stem and then with the preceding embeddings.
+\end{proof}
+
+\begin{lemma}[Depth in a fixed graph]\label{lem:depth}
+If $b,G\ge1$, every pattern on at most $b$ points of the unfolding of a graph of size at most $G$ occurs in its first $2bG$ levels, counting the root as level one.
+\end{lemma}
+\begin{proof}
+For a nonempty selection take the union of its root paths. This time declare only the selections and branch points special. There are at most $2b-1$ specials. Group each special with the string of nonspecial nodes immediately preceding it, including a possible initial string. If two positions in one group carry the same graph vertex, move the selections below or at the later position to the earlier cone by prefix replacement. The two cones are identical. The skipped positions, including the earlier one, were unselected, with no selections in their discarded side cones. The later position may itself be special. This preserves the entire pattern and decreases the sum of selected depths. At termination each group has length at most $G$. The empty selection is immediate.
+\end{proof}
+
+The two shortenings have different purposes. Lemma~\ref{lem:stem} can change the negative tree while keeping names. Lemma~\ref{lem:depth} moves further selections inside an already fixed continuation. This distinction allows a single finite display to answer every later challenge.
+
+\subsection{Finite displays in the positive tree}\label{sec:display}
+
+Fix $p$ and a finite $X$ in $p$. A display consists of finite sets $D,S$ in $p$ and a tuple of finite unary annotations $\eta$. We write $\Valid(X,D,S,\eta)$ for the following requirements.
+\begin{enumerate}[label=(\roman*)]
+\item The induced order on the nonempty set $D$ has a minimum and zero or two immediate $D$-successors at each point. Order the two successors at each split by a bit on each nonminimum point. This choice is independent of ambient directions.
+\item The stem $S\subseteq D$ contains the minimum and $X$, is downward closed in $D$, and every point of $S$ has two $D$-successors. Assign a state to each point of $D$, initial at the minimum. At each stem point check a transition on its actual letter and the states of its ordered successors.
+\item Each minimal point of $D\setminus S$ starts at the root vertex of one graph from the menu. Label every nonstem point by its graph and vertex. Check the letter and state there and, at a nonleaf, the two prescribed vertices in order in the same graph. These state checks include the edges from the stem. A leaf may stop.
+\end{enumerate}
+
+A $D$-successor is defined by strict ancestry with no intervening point of $D$. In particular the minimum can lie below the root of $p$. The validity conditions require only finitely many unary predicates for states, transitions, order bits and graph vertices. Weak monadic second-order logic on the ordered tree can express ancestry by a finite path and can check all these conditions without a numerical parameter.
+
+For a leaf $\ell$ of $D$ its \emph{tail length} counts points of $D\setminus S$ weakly above it, including $\ell$. A leaf immediately outside $S$ has length one. A display is \emph{tall at $c$} if every leaf has length greater than $c$. Define
+\begin{equation}\label{eq:cost}
+\begin{aligned}
+\Phi_{\A}(p,c)\ \equiv\ \exists X\ \bigl(& |X| \le c\ \land\
+  \forall D\,\forall S\,\forall\eta\ \bigl(
+       \neg\Valid(X,D,S,\eta)\\
+  &{}\lor\ \exists\ell\,\exists Z\ \bigl(\Leaf(D,\ell)\\
+  &\hspace{2.2em}{}\land\ \{v \in D \setminus S \mid v \le \ell\} \subseteq Z
+                \ \land\ |Z| \le c\bigr)\bigr)\bigr).
+\end{aligned}
+\end{equation}
+All set quantifiers, including the components of $\eta$, range over finite sets only. The inclusion abbreviates a first-order universal implication with conclusion $v\in Z$. It allows $Z$ to be the chain itself. Thus the last disjunct says precisely that some leaf has tail length at most $c$. Both cardinality predicates $|X| \le c$ and $|Z| \le c$ occur under \emph{zero negations}. The only negated validity test is independent of $c$. Formula~\eqref{eq:cost} is consequently a cost-WMSO formula with one bound variable. No binary relation encoding an embedding is quantified.
+
+\begin{lemma}[Two changes of budget]\label{lem:budgets}
+Put $G=g(d)$. If $X$ is an obstruction at width $b\ge1$ and $|X|\le b$, it witnesses~\eqref{eq:cost} at $c=2bG$. Conversely if $X$ witnesses~\eqref{eq:cost} at $c\ge0$, it is an obstruction at width
+\begin{equation}\label{eq:B}
+             B(c)=J(c)+(J(c)+1)(2^{c+1}-1).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Suppose first that a tall display exists at $2bG$. Complete its abstract stem by continuing each graph forever. The resulting tree $n$ belongs to $N$. Only its displayed part has been embedded in $p$. The inverse of the display names a copy of $X$ on the stem of $n$. For any $b$ or fewer extra points leave the stem points in place. In each tail use Lemma~\ref{lem:depth} to move the selected pattern into the first $2bG$ levels. Every such level is present in the display, since no earlier leaf or missing child is allowed. The moved patterns combine over the fixed stem. Mapping through $D$ into $p$ yields~\eqref{eq:reply}, contradicting the obstruction. Also $|X|\le 2bG$.
+
+Conversely suppose there is a reply at width $B(c)$. Apply Lemma~\ref{lem:stem} to its named $n$ with $h=B(c)$. In the menu tree take the stem and exactly $c+1$ levels of every tail. With $s\le J(c)$ stem nodes this gives
+\[
+           s+(s+1)(2^{c+1}-1)\le B(c)
+\]
+points in total. This whole diagram embeds in $n$ over the names, hence by the reply embeds in $p$ over $X$. Give the image its stem and graph annotations. Reflection of ancestry makes the immediate $D$-successors precisely the displayed edges, even when there are intermediate ambient points. Every leaf has length $c+1$, contrary to~\eqref{eq:cost}.
+\end{proof}
+
+For example, let $N$ require an occurrence of $a$ and let $p$ have none. A finite run fragment could keep the search for $a$ pending beyond any cut. In a completed display the letter occurs on the stem or in some graph continuation. In the latter case a shortest path from that graph's root to the letter has fewer than $G$ edges. A display tall at $G$ would therefore put an $a$ in $p$. Here the empty set of names suffices.
+
+\subsection{Domination, termination and synthesis}\label{sec:domination}
+
+Let $f_{\A}(p)$ be the least $c\in\NN$ satisfying~\eqref{eq:cost}, with value $\infty$ if there is none. Truth is increasing in $c$. Proposition~\ref{prop:obs} and Lemma~\ref{lem:budgets}, using $B(c)\ge c$, give
+\begin{equation}\label{eq:bounded}
+      \sep(\Sigma_2,P,N)\quad\Longleftrightarrow\quad
+              f_{\A}\text{ is bounded on }P .
+\end{equation}
+
+For costs $f,g$ write $f\preccurlyeq g$ if $f$ is bounded on every set on which $g$ is bounded. The characteristic cost $\chi_P$ is zero on $P$ and infinite elsewhere. Its bounded sets are precisely the subsets of $P$, including $P$ itself. The test in~\eqref{eq:bounded} is therefore $f_{\A}\preccurlyeq\chi_P$. The direction matters because the two arguments have different automaton requirements.
+
+Vanden Boom~\cite[Theorem 2]{vb} effectively translates cost WMSO on infinite trees into weak cost automata up to equivalence of boundedness on every subset. Take the weak B-automaton form. Along each infinite play its priorities eventually have one mode, since no cycle mixes the two priorities. Taking the rejecting mode as bad gives an alternating B-co-B\"uchi automaton with unchanged counter actions. Transition priorities can be stored in the target state. The automaton for $\chi_P$ is just the ordinary parity automaton for $P$ without counters.
+
+Colcombet, Kuperberg, L\"oding and Vanden Boom~\cite[Theorem 7, pp.~225--226]{cklv} decide domination with a B-co-B\"uchi automaton in the first position and a counter-free parity automaton in the second. In particular their Appendices~A.2--A.3 explain the passage from alternating B-co-B\"uchi to nondeterministic S-B\"uchi and the S-versus-B decision procedure. These hypotheses apply to the two automata just obtained. The translation need preserve only bounded sets, and $P$ may be any regular language. This proves termination on both answers.
+
+\begin{proof}[Completion of the proof of Theorem~\ref{thm:main}]
+After an affirmative answer enumerate $c=0,1,\ldots$ and test whether every $p\in P$ satisfies~\eqref{eq:cost}. For fixed $c$ this is a regular test. In MSO, a set is finite exactly when its prefix closure has no infinite branch, by finite branching. Fixed cardinality bounds use finitely many individual variables. The search terminates by~\eqref{eq:bounded}. At $B=B(c)$ enumerate the tests of Proposition~\ref{prop:obs}, discarding each that meets $N$ by regular emptiness. Their disjunction separates.
+
+For an explicit prenex bound put $a=|A|$ and define
+\[
+    D(i)=a^i 4^{i^2},\qquad
+    R(B)=\sum_{i=0}^{B}D(i)\,2^{\sum_{j=0}^{B}D(i+j)} .
+\]
+The two binary tables and the labels give at most $D(i)$ diagrams. Thus $R(B)$ bounds the number of tests, including all choices of forbidden extension diagrams. In one test pad and reuse the same universal tuple of length $B$. In the disjunction use independent variables for each disjunct. If all disjuncts fail, every choice of first tuples admits simultaneous countertuples, one for each disjunct. Hence merging the blocks is valid and $B R(B)$ variables per block suffice.
+
+For covering use $\bigvee_{i=1}^s\Phi_{\A_i}(p,c)$ with the same bound parameter, where $\A_i$ recognizes $N_i$. A finite cover gives a uniform bound by taking a maximum over its members and their avoided languages. In the other direction a uniform $c$ yields, at the maximum of the corresponding $B_i(c)$, a finite family of tests each missing some $N_i$ and together covering $P$. The same domination test and subsequent search apply. The empty disjunction is false, so an empty list permits just the empty cover of an empty positive language. Finally use the complement for membership, and exchange $P,N$ and negate the separator for $\Pi_2$.
+\end{proof}
+
+\begin{corollary}\label{cor:delta}
+Membership in $\Delta_2[<]=\Sigma_2[<]\cap\Pi_2[<]$ is decidable for every regular language of full infinite binary trees.
+\end{corollary}
+\begin{proof}
+Apply both membership tests of Theorem~\ref{thm:main} and accept exactly when both answers are affirmative.
+\end{proof}
+
+\paragraph{A stopping budget for all state pairs.}
+In the disjoint union of the input automata write $\alpha(t)$ for the set of states from which $t$ is accepted. Each fibre $\alpha^{-1}(U)$ is regular by Boolean operations. Apply the decision procedure to every ordered pair of fibres and take the maximum of $1$ and the prenex bounds for all separable pairs. At that budget all separable pairs have disappeared from the projected relation in~\eqref{eq:games}, while every other pair persists at all budgets. This computes the intersection over all budgets for the full state profiles. Finite enumeration of descriptions of bounded length also yields a bound depending only on input length. We make no efficiency claim.
+
+\section{Changing the alternation level}\label{sec:lift}
+
+The last move is essential to the display argument. We can nevertheless transfer separation instances upwards by two blocks. The construction will also explain the limitations of context truncation.
+
+\subsection{Hiding a single entry}
+
+A comb is a string of identical cells, each with an entry hole and a continuation hole. The last continuation has a fixed tail. Cells can have infinite side cones. The first move must leave room to change one entry.
+
+\begin{lemma}\label{lem:hide}
+Let $i,b\ge1$ and $d_0\rel{i-1}{b}a$. In a comb of $2h+1$ cells let $L$ have entry $a$ everywhere and $M$ have entry $d_0$ at the centre and $a$ elsewhere. For a choice of $h$ depending only on $i,b$, one has $L\rel{i}{b}M$. The comparison can preserve the exit to the tail.
+\end{lemma}
+\begin{proof}
+Put $r=(i-1)b$, $T=2^r-1$, $l=T+b$ and $h=(b+1)(l+1)$. Project the first tuple to its at most $b$ touched cells, charging entry positions to their cell. Copy tail positions exactly. If the centre is untouched keep the marked indices fixed. Otherwise on each side there is an untouched run of length $l$, since at most $b-1$ marks divide $h$ sites into at most $b$ gaps. Translate the marked indices between the two runs by one common $\delta\in\{1,\ldots,b\}$. At most $b-1$ shifts send a mark to the centre, so choose a shift that avoids it. The two boundary gaps still have length at least $T$ on both boards. Internal gaps are unchanged. The first tuple can now be copied inside the matched cells.
+
+For the remaining $r$ individual selections use the gap strategy of Lemma~\ref{lem:interval} on indices, processing each tuple before answering its contents. Only the centre of $M$ needs a nonidentity entry game. It is fresh, the next side is $M$, and $d_0\rel{i-1}{b}a$ supplies that game, with empty preceding rounds if first visited later. In every other entry and every cell skeleton copy relative positions. Relations to later cells are determined by the index order and ancestry of the continuation hole. This also preserves the exit and allows a distinguished tail.
+\end{proof}
+
+\subsection{An operation independent of the level}
+
+Fix $m\ge1$. Add a tag to each letter of $A$, either a header $H_0,\ldots,H_m$, a slot $D$ or a neutral tag. Let $\pi$ erase tags and let $\mathcal X,\mathcal Y$ be the old and new tree spaces. For $K\subseteq\mathcal X$, a tree $t$ belongs to $F_m(K)$ if some header $u$ satisfies the following rule at every header $v\ge u$.
+\begin{enumerate}[label=(\roman*)]
+\item Two incomparable headers occur below $v$.
+\item Each $H_j$ occurs strictly below $v$.
+\item Some $D$ node $d_0>v$ has a child $c$ with $\pi(\cone{t}{c})\in K$.
+\end{enumerate}
+There is no promise on the arrangement of tags. Every header below a witnessing header is itself a witness. Write $F=F_m$ when $m$ is fixed.
+
+\begin{theorem}[Effective level lift]\label{thm:lift}
+Given regular $P,N\subseteq\mathcal X$, set $P'=F(P)$ and $N'=\mathcal Y\setminus F(\mathcal X\setminus N)$. These languages are effectively regular. For every $k\ge1$,
+\begin{align}
+ \sep(\Sigma_k,P,N)&\ \Longleftrightarrow\
+ \sep(\Sigma_{k+2},P',N')\ \Longleftrightarrow\
+ \sep(\BS_{k+2},P',N'),\label{eq:lift}\\
+ \sep(\FO,P,N)&\ \Longleftrightarrow\ \sep(\FO,P',N').\label{eq:folift}
+\end{align}
+The same equivalences hold for membership, with output $F(P)$.
+\end{theorem}
+
+\begin{proof}
+The operation is monotone. Relativizing an MSO definition to the cone at $c$ and substituting projected letter predicates proves regularity. The same argument works in $\FO$. For $\Sigma_k$ with $k\ge2$, guess $d_0,c$ existentially and check $d_0<c$ and the absence of an intermediate point. This universal check fits the second block of the test for $K$. Cone membership relative to a parameter is quantifier-free.
+
+For $k=1$, guess $d_0$, a node $w>d_0$, and the existential witnesses for $K$ at or below $w$. These witnesses all lie in one child cone of $d_0$. Conversely one can take $w$ to be that child. This works even for an empty tuple and avoids an extra universal quantifier. Thus the whole requirement at $v$ is $\Sigma_k$. The initial $\exists u\,\forall v$ adds two blocks. If $L$ separates $P,N$, monotonicity makes $F(L)$ separate $P',N'$. This proves the forward implications.
+
+\smallskip
+\noindent\emph{A regular skeleton.}
+Wrap $x$ in a new $D$ root with two neutrally tagged copies of $x$ as its children, calling the result $e(x)$. Unspecified letter coordinates are fixed. This wrapper preserves comparisons by Lemma~\ref{lem:sub}. Tagging the old root could expose information such as its label that existential comparisons need not preserve.
+
+At block depth $j$ put a header of phase $j\bmod(m+1)$, with a constant neutral side cone and a continuation leading through a finite comb of neutral cells. Each entry is a wrapped tree. The comb ends in a neutral fork with two child headers beginning the next depth. The directions chosen here only describe the examples. With one entry per block this gives a fixed regular context $C_m$ with countably many occurrences of its argument, and
+\begin{equation}\label{eq:recover}
+                  C_m[e(x)]\in F(K)\quad\Longleftrightarrow\quad x\in K .
+\end{equation}
+If $\FO$ separation fails, for each $r$ choose $x\in P,y\in N$ with $x\rankeq{r}y$. The two substitutions in~\eqref{eq:recover} remain rank equivalent, and the negative one has no child payload outside $N$. This proves~\eqref{eq:folift}.
+
+\smallskip
+\noindent\emph{A block with one changed entry.}
+Suppose $\Sigma_k$ separation fails. At a fixed budget $b$ take $x\in P,y\in N$ with $x\rel{k}{b}y$. Use Lemma~\ref{lem:hide} with $i=k+1$, $d_0=e(x)$, $a=e(y)$. A low block uses only $a$. A high block has $d_0$ at its centre and $a$ elsewhere. The flags low and high are invisible. The low comb is below the high comb at $k+1$ rounds with its exit preserved. Consequently any simultaneous change of low blocks to high blocks preserves $\rel{k+1}{b}$, even at comparable block roots. Indeed, leave headers and forks fixed and run separate comb games between them. At nested blocks the earlier game retains the bit saying whether a position lies above the exit. Incomparable blocks have no cross relations. Every game follows the same round schedule.
+
+Let $U$ be all high and let $V_n$ be high at block depths less than $n$ and low thereafter. Then $U\in P'$ and $V_n\in N'$. In $V_n$ every candidate header has a descendant header below which all payloads are from $N$. There are no other headers or $D$ tags inside the neutral copies.
+
+\smallskip
+\noindent\emph{A uniform prefix for the first tuple.}
+We claim
+\begin{equation}\label{eq:uv}
+ U\rel{k+2}{b}V_n,\qquad
+ n=2b(m+1)2^{(k+1)b}.
+\end{equation}
+The first tuple can be arbitrarily deep. Assign its coordinates to their blocks, including each payload and side cone in its own block. For a nonempty tuple take the union of paths to the marked blocks. The marks and branch points give at most $2b-1$ special vertices. Each special vertex is preceded by a possibly empty string of nonspecial vertices, up to the preceding special or the start of the path.
+
+Put $p=m+1$ and $r=(k+1)b$. Along each such string exactly one continuation leads to marks. The other carries a copy of $U$ at the appropriate phase. Interchanging the two successors of a fork is invisible in the signature. A string of length $qp+s$, $0\le s<p$, can therefore be shortened by replacing $q$ by $\min(q,2^r-1)$. Whole periods are copies of one context up to an isomorphism preserving its exit. Lemma~\ref{lem:interval} compares the two strings for $r$ individual moves, and the remainder has the same phase. Keep the special blocks, relative positions and unused cones. Strategies in the strings combine because they preserve the exits and the branching pattern. Forgetting the tuple, the shortened tree is isomorphic to $U$. With the tuple it is rank-$r$ equivalent to the original pointed tree.
+
+Each shortened string together with its special block has length at most $p2^r$. The resulting tuple is thus at block depths less than $n$. Copy it into the identical prefix of $V_n$. In the remaining reversed game the simultaneous low-to-high comparison from $V_n$ to $U$ fixes that prefix. Compose it with the rank-$r$ strategy between the two tuples in $U$, which suffices for the remaining $(k+1)b$ selections. For an empty first tuple the low-to-high comparison suffices directly. This proves~\eqref{eq:uv} with a single $n$ for all first moves.
+
+\smallskip
+\noindent\emph{Both directions on the same pair.}
+Place $V_n$ at each entry in a new neutral comb with neutral tail. Call this tree $T$. Replacing its central entry by $U$ gives $S$. All headers lie within entries, so $S\in P'$ and $T\in N'$. By~\eqref{eq:uv} and substitution, $S\rel{k+2}{b}T$. Truncation gives $U\rel{k+1}{b}V_n$, so Lemma~\ref{lem:hide} with $i=k+2$ gives $T\rel{k+2}{b}S$ for a suitable comb length. Since $b$ was arbitrary, even Boolean separation fails by Lemma~\ref{lem:records}. This proves~\eqref{eq:lift}. For membership $N=\mathcal X\setminus P$ gives $N'=\mathcal Y\setminus P'$.
+\end{proof}
+
+\begin{corollary}\label{cor:same}
+Let $E(K)$ ask only that some $D$ node have a child whose projected cone belongs to $K$. With $P_E=E(P)$ and $N_E=\mathcal Y\setminus E(\mathcal X\setminus N)$, one has
+\[
+ \sep(\Sigma_k,P,N)\ \Longleftrightarrow\
+ \sep(\Sigma_k,P_E,N_E)\ \Longleftrightarrow\
+ \sep(\BS_k,P_E,N_E)
+\]
+for every $k\ge1$. The lift in Theorem~\ref{thm:lift} can be iterated to $k+2j$ for any $j\ge1$, with Boolean closure allowed at the last step.
+\end{corollary}
+\begin{proof}
+The child-cone test in the proof already gives the forward direction for $E$. For the reverse put $e(y)$ in every cell of a neutral comb and replace just the centre by $e(x)$ in a second copy. The changed tree is below the first by substitution. Truncation and Lemma~\ref{lem:hide} with $i=k$ give the reverse comparison. The only $D$ nodes are entry roots. Iteration follows by taking the positive target level at intermediate steps.
+\end{proof}
+
+\section{What context truncation loses}\label{sec:contexts}
+
+The context $C_m$ in~\eqref{eq:recover} recovers the entire original membership problem. We now show why it matters which contexts are available. A context has an antichain of holes, possibly empty or infinite, with arbitrary independent fillings. An internal branch never enters a hole. The ground classes of a language identify two trees when every single-hole context gives the same membership answer on both. A graph presentation unfolds a rooted labelled graph with ordered outgoing edges at internal vertices and designated terminals for holes.
+
+\begin{theorem}[Finite-context truncation]\label{thm:context}
+If $K\ne\varnothing$, the language $F_m(K)$ has exactly two ground classes. The induced operation is disjunction of the filling bits for every context with at most countably many internal branches and for every graph context with at most $m$ internal vertices. With finitely many holes and unrestricted internal branching the operation is disjunction with a possible additional constant. The empty disjunction is false.
+\end{theorem}
+\begin{proof}
+A witness inside a filling survives substitution. Conversely suppose that all fillings are negative and a header $u$ witnesses membership. It and every header below it must be internal, by inheritance of the witnessing property. Recursively choose two incomparable descendant headers. Each infinite binary sequence gives an internal branch by taking the union of the corresponding increasing addresses. Distinct sequences give distinct branches. Also all $m+1$ header tags must occur internally, requiring at least $m+1$ labelled internal vertices in a graph presentation. This proves both pure disjunction assertions.
+
+For finitely many holes let $z$ be a constant neutral tree. In the embedded binary tree of witnessing headers choose a level larger than the number of holes. At most one header on that level can lie above any given hole. Some witnessing cone is therefore disjoint from all holes and survives replacement by $z$ everywhere. Conversely, success on the all-$z$ filling gives by the same argument a witness surviving every filling. Its value supplies the constant. In particular single-hole contexts depend only on the filling bit. Both bits occur by~\eqref{eq:recover} and $z$, and the identity distinguishes them.
+\end{proof}
+
+\paragraph{A pair with identical truncated operations.}
+Over $\{0,1\}$ compare $K=\mathcal X$ with $K$ requiring a unique one at even depth. The latter is regular by counting marks up to two and tracking depth parity. It lies outside $\FO$. For each rank $r$ use $2^r$ and $2^r+1$ zero comb cells ending at a single marked root with zero descendants, and constant zero side trees. Lemma~\ref{lem:interval} gives rank agreement despite opposite parity. After applying $F_m$, the first language belongs to $\Sigma_3$ and the second is outside $\FO$, by Theorem~\ref{thm:lift}. Both are dense and co-dense since a finite prefix can be completed with either bit. All operations in the two pure disjunction families of Theorem~\ref{thm:context} coincide. This rules out a graph cutoff based only on the size of the ground quotient.
+
+\paragraph{Fixing the alphabet as well.}
+For $\FO$ and the lift with $k\ge2$ the tags can be fixed independently of $m$. Use $C,J,D$ and neutral, calling $C,J$ headers. Replace condition (ii) by the existence strictly below $v$ of a chain of $m$ consecutive $C$ nodes followed by a $J$. Each step must go to the unique header child. Guess the chain and a distinct nonheader sibling at each step and check all child relations by one universal block. This is $\Sigma_2$.
+
+Cycle through $m$ blocks of type $C$ and one of type $J$. A $C$ header has a neutral constant side cone and the next header as its other child. A $J$ block carries the comb and fork with two $C$ successors. All payloads are in $J$ blocks. Every header has a later fork and a whole later chain. The comparison proof of~\eqref{eq:uv} applies with the same period, since the only branching choice is at $J$. In a successful region with negative fillings all nodes of the required chain are internal. Reusing a $C$ vertex would force a cycle of unique header successors before $J$ could be reached, requiring at least $m$ distinct $C$ vertices and one $J$. The other context arguments are unchanged. Taking the full language and the even-depth example now rules out a cutoff based on both ground size and alphabet size. This conclusion leaves open cutoffs depending on the whole input automaton and does not apply to algebras retaining all infinite substitutions.
+
+\section{Partitioning a regular domain}\label{sec:partition}
+
+A single separator can assign the unprescribed trees arbitrarily. Requiring a second sentence of the same polarity to recognize the other side on a domain changes the computational problem. For disjoint regular $S,T\subseteq D$ ask for $C_0,C_1\in\Sigma_k$ satisfying
+\begin{equation}\label{eq:partition}
+ S\subseteq C_0,\qquad T\subseteq C_1,\qquad
+ D\subseteq C_0\cup C_1,\qquad D\cap C_0\cap C_1=\varnothing .
+\end{equation}
+
+At a fixed budget put an undirected edge between records realized in $D$ if either is below the other. Mark records meeting $S$ or $T$ accordingly. Condition~\eqref{eq:partition} is feasible exactly when at some budget no connected component meets both marks. Indeed both tests are upward along comparisons, so on $D$ the answer is constant on each edge. Conversely take the components meeting $S$ and the remaining components. Each union is upward among the realized records and therefore definable on $D$ by the positive characteristic tests of Lemma~\ref{lem:records}. Already the order $p<r>q$ with marks at $p,q$ has directed separators both ways while its unique component meets both marks.
+
+\subsection{Independent markers at each level}
+
+We will encode a word letter by a collection of bits. A true bit must be readable by a $\Sigma_k$ test, while changing a false bit to true must preserve all tests at a chosen finite budget. We first construct a fixed predicate with this property.
+
+\begin{lemma}\label{lem:markers}
+For every $i\ge1$ there is an effective $\Sigma_i$ predicate $G_i$ on trees such that for every $b\ge1$ there are trees $l_i,h_i$ with
+\[
+       l_i\notin G_i,\qquad h_i\in G_i,\qquad l_i\rel{i}{b}h_i .
+\]
+In particular $G_i\notin\Pi_i$ and $G_{i+1}\notin\BS_i$.
+\end{lemma}
+\begin{proof}
+Let $G_1$ ask for a marked node. Take $l_1$ constant neutral and $h_1$ marked only at the root. Any first tuple in $l_1$ fits in a neutral child cone of $h_1$. For the next level add a fresh independent tag. Let $G_{i+1}$ assert that some freshly tagged node has a child cone failing $G_i$, ignoring the fresh tag in the inner test. The universal part of the child relation merges with the leading universal block of $\neg G_i$.
+
+In the comb of Lemma~\ref{lem:hide} wrap each entry in a freshly tagged parent with two identical copies of that entry. No other position has the fresh tag. Take all entries $h_i$ for $l_{i+1}$ and change the centre to $l_i$ for $h_{i+1}$. Substitution preserves the needed comparison under wrapping, so the lemma gives $l_{i+1}\rel{i+1}{b}h_{i+1}$. A $\Pi_i$ definition would give a $\Sigma_i$ test in the forbidden direction by negation. The last assertion follows by round loss.
+\end{proof}
+
+\begin{theorem}[Two-formula partition]\label{thm:partition}
+For each fixed $k\ge2$, deciding~\eqref{eq:partition} on regular languages of full infinite binary trees is recursively enumerable complete under computable many-one reductions. This remains true when the input includes a $\Sigma_k$ separator of $S$ from $T$ and another of $T$ from $S$.
+\end{theorem}
+
+The reduction uses two clocks. A finite automaton can check a simultaneous step on the two clocks but cannot compare arbitrary unary lengths in separate fields. A halting computation bounds all the information needed to make that comparison in the initial components. An unbounded computation allows one field to be pumped. We first establish this distinction for words and then implement edges by directed tree comparisons.
+
+\subsection{A synchronous graph with two clocks}\label{sec:clocks}
+
+Start with a deterministic register program with all registers initially zero. Its instructions increment a register, test for zero with conditional decrement, or halt. Blank-input halting for these programs is recursively enumerable complete. To recall the simulation, keep the scanned symbol in the finite control and the two halves of a tape as stacks. Encode each stack by a base-$B$ integer with top digit least significant, nonzero symbol digits, and empty stack zero. Push multiplies by $B$ and adds a digit. Pop divides by $B$ with the remainder in the control, returning blank on an empty stack. Unit transfers to a zeroed temporary register and back implement both operations, counting residues in the control. A head move pushes the written symbol on one side and pops the other. A fixed input can be written by an initial program segment, and direct simulation enumerates halting programs.
+
+An ordinary vertex is a finite word with a control cell, delimiters, a nonempty field for each register and two further nonempty clock fields. A field of capacity $c$ storing $n$ reads $1^n0^{c-n}$. The capacities are arbitrary and independent. A step performs one instruction and increments both clocks. It is unavailable at halt, on overflow or if either clock is full. The zero branch leaves a zero register unchanged. This gives a partial function at each capacity tuple. Let $S_0$ be the vertices with initial control and all counts zero.
+
+A checking vertex keeps an entire ordinary word as its base and marks a prefix of the ones of each clock. An ordinary vertex can enter its checking copy with both marks empty. A checking step extends both marks by one if both can extend. Let $T_0$ consist of checking vertices in which exactly one mark exhausts its field of ones. The two exhaustion flags are tested separately.
+
+Write $W$ for the vertex language and $R$ for the symmetric closure of the step, entry and checking edges. The languages $W,S_0,T_0$ are regular and $R$ is regular on parallel words. A synchronous scan checks the instruction and the boundaries. An increment changes one boundary zero to one, a decrement reverses the change, and a checking step moves both marked boundaries without altering the base. Edges preserve all field boundaries and the word length.
+
+\begin{lemma}\label{lem:invariant}
+There is a regular $K\subseteq W$ constant along $R$, containing $S_0$ and avoiding $T_0$, exactly when the program halts. If it halts after $h$ steps, one such $K$ depends only on control, mode and the first $2h+2$ cells of each field, with earlier ends visible.
+\end{lemma}
+\begin{proof}
+Suppose the program halts after $h$ steps. Take the union of the connected components meeting $S_0$. In a partial function graph two vertices are connected precisely when their forward orbits meet. The meeting relation contains each edge and is transitive because two meetings on the middle orbit occur in some order. Conversely a meeting gives a path. Checking vertices retain their base and cannot connect distinct ordinary vertices.
+
+For each capacity tuple the initial orbit takes at most $h$ steps, possibly stopping at an earlier overflow. At a meeting with this orbit the two clocks are equal and at most $h$. Looking backwards, the starting clocks are equal, and the path to the meeting has at most $h$ steps. All registers on that path are at most $2h$, since each is at most $h$ at the meeting and changes by at most one per step. A checking vertex connects to its base exactly when its two marked lengths agree, by simultaneous retraction to zero. Thus the chosen components avoid $T_0$.
+
+To recognize the union reject bases exceeding the bounds and search both forward orbits through $h$ steps, discarding trajectories as soon as they cross a bound. No genuine meeting is lost. All required boundary, capacity and equality tests are visible within the indicated prefixes, including the check of bounded mark lengths. This also works at $h=0$.
+
+Suppose instead the program never halts and a deterministic $n$-state word automaton recognizes such a $K$. Run $n$ ordinary steps with all capacities at least $n+1$. The resulting word is in $K$ and has $n$ ones in each clock. Two of the $n+1$ automaton states at boundaries of the first clock's ones coincide. Duplicate the intervening nonempty segment once. The accepted word is still an ordinary vertex, with increased first capacity and unequal clock counts. Enter checking and extend both marks $n$ times to reach $T_0$, contradicting invariance. The capacity changes only in the pumping argument, never on an edge.
+\end{proof}
+
+\subsection{Encoding the incidence relation}
+
+For each vertex letter $a$ use lower letters $L_0(a),L_1(a)$. For a pair $a,b$ of the same visible field role use an upper letter $A(a,b)$ with lower neighbours $L_0(a),L_1(b)$. A legal lower word $L_j(x)$ uses a fixed tag $j$ and $x\in W$. A legal upper word $A(x,y)$ requires $xRy$ or $x=y\in W$. At every column the letter is represented by one bit per possible lower letter. A lower has only its own bit, and an upper has exactly its two lower bits. Thus the two legal lower endpoints of an upper are below it coordinatewise. Equal pairs will identify the two tags.
+
+Encode a finite word as a comb of column blocks ending at a visible stop. The column root exposes only its role, distinguishing the control cell and individual field delimiters. Each block has fixed finite binary routing to the next column and to one socket per bit. Distinct labels along the routing identify its exits. A socket has one child carrying an arbitrary tree over the marker alphabet of Lemma~\ref{lem:markers} and one fixed padding child. Use disjoint alphabets for routing, markers and padding and fill unused branches by fixed padding. Automata may fix directions. Formulas identify the intended child by its alphabet. The bit is true exactly when the marker tree satisfies $G_k$.
+
+Let $D$ consist of encodings of legal words, and let $S,T$ be the lower encodings on either tag of $S_0,T_0$ respectively. They are effectively regular. An automaton guesses the column letter, checks each marker by $G_k$ or its complement, enforces routing and padding, and runs the word automaton to the stop, requiring that the stop be reached. All fillings realizing the specified bits are allowed.
+
+\begin{proof}[Proof of Theorem~\ref{thm:partition}]
+In the halting case the bounded observation of Lemma~\ref{lem:invariant} gives two finite lists of observations for $K$ and $W\setminus K$. For either list choose an observation and one tag existentially. Locate the control and the starts of all fields by their visible delimiters. Select the required consecutive columns in each prefix, including each observed early end. Read each cell $a$ by the positive bit $L_j(a)$ of the chosen tag. Fixed routing and adjacency use existential intermediate points and a universal check that none lie between consecutive chosen points. Each marker test is $G_k$ relativized to its child cone. These positive combinations lie in $\Sigma_k$ since $k\ge2$. On $D$ a tag present at the control determines one endpoint throughout the word. Both endpoints of any upper agree on $K$, so the two lists give a partition on $D$. The reduction itself does not need $h$.
+
+Conversely suppose we have a partition and fix $b$ bounding the blocks of both sentences. Use the same $l_k,h_k$ at width $b$ for all false and true bits. Each lower endpoint is below its upper at $\rel{k}{b}$ by substitution, including all bits changed simultaneously. Exactly one sentence succeeds on each legal encoding. Both are preserved upwards, so each endpoint has the same answer as its upper. The diagonal $A(x,x)$ identifies the tags, and $A(x,y)$ forces invariance along $R$.
+
+The preimage of the first sentence on the canonical tag-zero words is regular. Indeed take a parity automaton for that sentence. At a suffix record the set of states from which its encoding is accepted. Prepending one finite column applies a function of this set, since the marker and padding side cones have fixed acceptance sets and the finite prefix contributes no recurrent priority. The stop has a fixed set. This is a finite-state backward scan, hence defines a regular word language on restriction to $W$. The existence of these fixed sets suffices. This language contains $S_0$ and avoids $T_0$, so the program halts by Lemma~\ref{lem:invariant}.
+
+Regardless of halting, the test for an ordinary control bit on either tag separates $S$ from $T$. The checking-mode test separates in the opposite direction. They may both hold on an upper, and both can be supplied effectively. Finally enumerate pairs of sentences and check~\eqref{eq:partition} by regular operations. This proves recursive enumerability and completes the reduction.
+\end{proof}
+
+\section{Which substitutions can transmit a partition?}\label{sec:signs}
+
+One might try to use the undecidable partition problem inside a single separation instance. We examine two ways of combining many inputs. Separate cones permit correlations through their acceptance states. A common tree of synchronized columns permits much more direct comparison. The proofs below specify the restrictions under which these encodings still fail to transfer undecidability.
+
+\subsection{Independent bits and separate cones}
+
+Fix the marker pair of Lemma~\ref{lem:markers} at budget $b$. Put either marker independently in each hole of a common skeleton. Every prenex $\Sigma_k$ sentence of block widths at most $b$ defines an increasing Boolean function of these choices. Moreover, for each true assignment at most $b$ true coordinates suffice to force truth. Indeed keep the first witnesses, retaining true bits only at holes they touch. Change every other true bit to false. In the reversed game the modified tree is below the old tree at $k-1$ rounds with witnesses fixed, by truncation and substitution. Thus the remaining $\Pi_{k-1}$ formula still holds. Monotonicity gives the claim for every increase. This excludes an unbounded conjunction on independent bits. A constraint on allowed assignments could invalidate the changes.
+
+For an arbitrary regular test on separate cones, each filling affects acceptance only through its full state profile $\alpha$. Cut a run where each branch first enters a hole. The entrance state must belong to that hole's profile, and branches missing every hole must satisfy the original parity condition. Conversely graft accepting runs at all successful entrances. Each graft has a finite prefix even when the prefix lengths are unbounded. In particular at two fixed incomparable holes with everything else fixed, the accepted pairs form a finite union of products of profile classes. An infinite diagonal of distinct fillings cannot be such a union, since each product contained in a diagonal has at most one pair.
+
+\subsection{Sign constraints on a fixed skeleton}
+
+A skeleton can have infinite paths and arbitrarily many terminal sockets. Each socket retains its own label and has a child filled from $D$ and a fixed padding child. The alphabets for the visible skeleton, sockets, payload and padding are disjoint. Bare skeleton positions, including the sockets, are recognizable by quantifier-free tests. A filling has sign $0$ on $S$, sign $1$ on $T$, and sign $?$ on $D\setminus(S\cup T)$. These signs are invisible. Fix two families of signed skeletons. For each signed skeleton allow all independent fillings realizing its signs, and ask for a $\Sigma_k$ separator of the resulting two families.
+
+\newpage
+\begin{theorem}[Refinement of signs]\label{thm:refine}
+Fix $k\ge2$. Suppose both families are closed under replacing any collection of $?$ signs by $0$ or $1$, even simultaneously at infinitely many sockets. The separation answer is the same for all data $D,S,T$ satisfying the following conditions.
+\begin{enumerate}[label=(\roman*)]
+\item Two $\Sigma_k$ tests cover $D$ and give just the respective single answer on $S$ and on $T$.
+\item At each $b$ some $s\in S,t\in T$ satisfy $s\mut{k-1}{b}t$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Suppose data $A$ admit a separator $\varphi$ of width $b$ and data $B$ admit none. Choose $s,t$ for $A$ at $b$ as canonical fillings of signs $0,1$. For $B$ let $w$ bound the widths of both cover tests. By~\eqref{eq:games} there are positive and negative $B$ expansions $X,Y$ with $X\rel{k}{M}Y$, where $M=2b+bw$. The finite-record argument for~\eqref{eq:games} needs no regularity.
+
+At each socket of $X$ choose a passing $B$ test as its sign. This refines the original signs. Replace the fillings by the corresponding canonical $A$ fillings, giving a positive $X^*$. Choose the first witnesses of $\varphi$ there. Project them to the bare skeleton, using the socket for each interior position, including padding. At each touched socket, even one selected directly, add the payload root and first witnesses of the prescribed $B$ test in $X$. There are at most $b$ touched sockets, and the enlarged move has length at most $M$.
+
+The answer in $Y$ pairs the marked skeleton positions and preserves equality. At each matched socket the prescribed test holds. The payload alphabet identifies the intended kind of position, and the universal absence of an intermediate node verifies adjacency. All remaining parts of the relativized tests are $\Pi_{k-1}$ of width at most $M$ and transfer by the reversed residual comparison. Restricting that comparison to skeleton positions also gives the residual skeleton game with the projections fixed.
+
+At these target sockets choose the prescribed signs and at all others choose any passing sign. Substitute the canonical $A$ fillings to obtain a negative $Y^*$ by refinement. Copy the first witnesses into the corresponding touched expansions at identical relative addresses. For each remaining round project new moves to skeleton indices, using at most $b$ positions. In touched expansions copy exactly. In fresh pairs of sockets use the mutual $(k-1)$-round comparison of the canonical fillings with empty earlier rounds if first visited late. Relations across pieces are determined by the sockets, with the socket itself strictly above its interior. Thus the reversed residual game from $Y^*$ to $X^*$ holds over the witnesses. It transfers the remainder of $\varphi$, a contradiction. Choosing $Y^*$ after the first witnesses is legitimate because $\varphi$ must reject every negative expansion. Exchanging $A,B$ proves the result.
+\end{proof}
+
+The program instances satisfy both conditions. The mode tests cover $D$. Use an initial lower and a checking error lower of equal capacities, with one clock storing one and the other zero in the error base, both marks empty. Their routing skeletons agree and all marker bits agree at the lower level by round loss. In fact for these instances even the refinement assumption can be dropped.
+
+\begin{theorem}[Arbitrary joint sign constraints]\label{thm:joint}
+For the data constructed in Theorem~\ref{thm:partition}, any two fixed families of signed skeletons have a $\Sigma_k$ separation answer independent of the register program. All fillings of each indicated sign must be allowed.
+\end{theorem}
+\begin{proof}
+Define the possible replies by
+\[
+          R(0)=\{0,?\},\qquad R(1)=\{1,?\},\qquad R(?)=\{?\}.
+\]
+In every program there is for each $i$ a $\Sigma_k$ test true on sign $i$ and implying a sign in $R(i)$ on $D$. For $0,1$ use the mode tests. For $?$ take the disjunction of the following observations. Both tags occur at the control, some tag shows an ordinary noninitial vertex, or some tag shows a checking vertex whose two exhaustion flags agree. Noninitiality is witnessed by a wrong control or a one in a field. Nonexhaustion has an unmarked one. Exhaustion has a first zero at the start or a marked one followed by a zero or a field end. These witnesses use only positive bits and adjacency. The resulting test recognizes exactly $?$ on $D$.
+
+At width $b$ each program has simultaneous canonical sources $x_i$ of sign $i$ and targets $y_{ij}$ of sign $j$ for $j\in R(i)$ satisfying $x_i\rel{k}{b}y_{ij}$, with all sources and targets mutually comparable at $k-1$. For $0,1$ use the two tag-zero lowers just described, with their own diagonal uppers for the replies of sign $?$ and themselves for the identity replies. For $x_?$ and its reply use the initial diagonal upper. Use the same marker pair throughout. A lower is below its diagonal upper and all the underlying skeletons coincide.
+
+Now take $\varphi,X,Y$ as in Theorem~\ref{thm:refine}, with $w$ bounding all three tests. Form $X^*$ with the canonical $A$ sources for its actual signs. Project the first witnesses of $\varphi$ and add roots and test witnesses in $X$ as before, using the tests for the actual signs. The reply in $Y$ forces the matched sign $j$ to belong to $R(i)$. Form $Y^*$ with its actual signs, using $y_{ij}$ at touched sockets and canonical representatives of the required signs elsewhere. Equality of projections gives each touched target a unique source. Use the first replies of $x_i\rel{k}{b}y_{ij}$ at touched sockets for the original witnesses, allowing an empty local move. For the remaining game combine the residual local strategies with the mutual lower comparisons in fresh sockets and the residual skeleton game. As before this transfers $\varphi$ to $Y^*$. No sign has changed in either family. Interchanging the programs proves the claim.
+\end{proof}
+
+These conclusions concern fixed constraints on three signs. A regular constraint on full state profiles can distinguish many more classes. The finite union of products argument does not reduce arbitrary profile constraints to the three signs.
+
+\subsection{Synchronized tracks on one tree}
+
+Let each position of a full binary tree carry an arbitrary subset of a fixed finite set of bits. Let $U,V$ be regular constraints on this bit tree. They can compare several tracks at every position. Encode a node by a fixed block whose root has a routing child for its bits and a fork child whose two children start the successor blocks. Each bit socket has a distinct visible label, a marker child and a padding child on separate alphabets. The bit is read by $G_k$. All unused routing branches carry fixed padding. The two successors of the fork have no direction labels. Denote all encodings of trees in $U$ by $E_k(U)$, and likewise for $V$. They are regular by guessing the bits and checking the marker cones. Crucially, the visible block is constant across all positions.
+
+A \emph{positive pattern with gaps} selects a finite set of positions containing the root and closed under meets. It specifies their induced tree order, some required true bits at each point, and, for each edge in this finite tree, the number of intervening ambient positions either exactly or by a lower bound. The two paths at a split must start in distinct child cones. There are no direction requirements.
+
+\begin{theorem}\label{thm:tracks}
+For $k\ge2$ the following conditions are equivalent, and one can decide them uniformly in $k$.
+\begin{enumerate}[label=(\roman*)]
+\item $\sep(\Sigma_k,E_k(U),E_k(V))$ holds.
+\item A finite union of positive patterns with gaps contains $U$ and misses $V$.
+\item $\sep(\Sigma_2,E_2(U),E_2(V))$ holds.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+To test a pattern, select block roots existentially. The top one must have no earlier block root. At a split forbid a common block ancestor of its two successors strictly below the split. For exact lengths list the intermediate block roots and universally check that none are omitted. Lower bounds need only witnesses. The prescribed bits use the fixed routing paths and relativized $G_k$. On the encodings the resulting tests lie in $\Sigma_k$, proving (ii) implies (i).
+
+Conversely let a prenex separator have width $b$. Use the canonical $l_k,h_k$ of that width for all bits. For each positive input choose first witnesses in its canonical expansion. Project each to its enclosing block, including its routing, padding and marker cones. Add the root and close under meets. There are at most $2b+1$ positions. At touched blocks require every true bit. With $r=(k-1)b$ retain each intervening length below $2^r$ exactly and replace larger or equal lengths by the lower bound $2^r$. Only finitely many patterns result.
+
+Suppose a negative bit tree realizes one of these patterns. On the two bare homogeneous binary trees the selected positions have the same rank-$r$ type. Indeed, cut at the selections. Each intervening string consists of copies of one context with a full unmarked side cone, up to exchanging children. Apply Lemma~\ref{lem:interval} in each string, preserving the exit. At a selected branch point pair the two exits as prescribed by the pattern. Unused child cones are identical. This comparison uses no bit predicates.
+
+Give the negative tree the same canonical marker convention. Answer the first witnesses in the paired blocks. Copy routing and padding, and use the local $k$-round comparisons at bit sockets, available because every touched true bit stays true. In the remaining rounds project to block indices and apply the bare-tree strategy to at most $r$ individual selections. It respects earlier index pairs. In untouched blocks all bit choices are mutually comparable at $k-1$ by Lemma~\ref{lem:sub}, with empty rounds allowed until first use. In touched blocks use the residual comparisons. Both exits of a block have exactly the same strict ancestors within that block. Hence these local strategies preserve all cross-block relations. The remaining universal-first formula transfers to the negative encoding, a contradiction. This proves (ii). Applying the equivalence at $k=2$ gives (iii), and Theorem~\ref{thm:main} decides it.
+\end{proof}
+
+The regular constraints $U,V$ here may depend on a program. The argument uses the homogeneous visible paths between witnesses and the independence of the marker positions. Varying the visible labels along those paths or sharing a marker between tests can invalidate the comparison.
+
+\section{The next block and unrestricted first-order logic}\label{sec:limits}
+
+For three blocks, after additional nodes in a negative tree have been displayed in $p$, one must answer a further move from $p$ back to the negative tree. The shortening in Lemma~\ref{lem:depth} itself permits a return map. At each shortening map the earlier cone to the identical later one and leave everything outside the earlier cone fixed. Composition embeds the shortened copy into the original, carrying the moved selections back. Two other parts of the decision procedure fail to support a return move.
+
+\paragraph{Points outside a display.}
+Let the names be empty, the negative tree all zero, and $p$ zero except for a red root. Every finite display of the negative tree fits in a zero cone of $p$. Even after an empty first challenge, a move at the red root has no answer. The display does not control the rest of $p$.
+
+\paragraph{A graph bound for two-block preservation.}
+One fixed parity automaton recognizes trees with exactly one red node. It guesses a search path, checks zero off it and requires eventual success followed by zero descendants. Let $t$ have its unique red point at depth $m$. If an accepted $s$ satisfies $s\rel{2}{m+2}t$, the depths agree. A larger depth in $s$ allows the existential choice of the red point and $m+1$ ancestors. A smaller depth allows listing the red point with fewer than $m$ ancestors and universally excluding any others, using a disjunction over the possible lengths. For $m=0$ only the first case arises. These tests hold in $s$ and fail in $t$ in the respective cases. An unfolding with a unique red point of depth $m$ needs at least $m+1$ vertices, since deleting a repeated vertex on its path would exhibit a second red address. Thus no state-only bound as in Lemma~\ref{lem:menu} can preserve this two-block comparison. The example language itself is $\Sigma_2$.
+
+For unrestricted rank one can instead keep information from the side cones along every path. We develop this finite approximation because it gives both a sound certificate of nonseparation and a way to exhibit the limits of that certificate.
+
+\subsection{Paths with side information}\label{sec:paths}
+
+For words over a fixed finite alphabet let $W_r$ denote the quotient by the symmetric rank-$r$ game on finite labelled orders. It is an effective finite monoid. At zero it is trivial. At the next step keep the old value and all triples
+\[
+       (\text{old prefix value},\ \text{letter},\ \text{old suffix value})
+\]
+at single positions, with strict prefixes and suffixes. Pairing the first position splits play into independent intervals, and Spoiler can stay in either failing interval. This proves exactness. In a concatenation, multiply each old suffix value from the first word on the right by the second word's old value, and each old prefix from the second word on the left by the first word's old value. Generate the finite table from the empty word and letters. Lemma~\ref{lem:interval} applied to indices gives $z^{2^r}=z^{2^r+1}$ in $W_r$.
+
+Set $h_0(t)=*$. At stage $r$ let $H_r$ be a finite ambient set of $h_r$ values, and use $W_r$ on $A\times H_r$. For a node $v$ take the word along its strict ancestors from the root, recording at each ancestor its label and the $h_r$ value of the child cone away from $v$. Write $w_r(t,v)$ for its monoid value. Define
+\[
+\begin{aligned}
+ O_r(t)&=\bigl\{(w_r(t,v),t(v),
+       [h_r(\cone{t}{v0}),h_r(\cone{t}{v1})])\ \mid v\in\dom\bigr\},\\
+ h_{r+1}(t)&=(h_r(t),O_r(t)).
+\end{aligned}
+\]
+Brackets denote an unordered pair retaining multiplicity.
+
+\begin{lemma}\label{lem:path}
+Equal $h_r$ values imply rank-$r$ equivalence. Each $h_r$ class has an effective first-order definition of rank at most
+\[
+       f(0)=0,\qquad f(r+1)=f(r)+r+4,\qquad
+       f(r)=r(r-1)/2+4r .
+\]
+\end{lemma}
+\begin{proof}
+For the forward induction match the first selected node by its observation. Pair its two child cones by the multiset in that observation. Project each remaining move on the ancestor spine or inside a side cone to its ancestor word position. The word strategy pairs repeated positions consistently. Within matched side cones and endpoint child cones use the rank-$r$ strategies from induction. The endpoint is a singleton. An ancestor's relation to a later side cone is fixed by index order, and side cones at distinct indices are incomparable. This preserves all diagrams.
+
+For the reverse bound choose the observed $v$ and relativize a rank-$r$ word class formula to its strict ancestors. At a word position test the other child by guessing a child incomparable with $v$, excluding intermediate nodes, and testing its relativized $h_r$ class. This costs at most $f(r)+2$ in rank. At $v$ two distinct children with their classes cost at most $f(r)+3$. Including the choice of $v$, the old class and the Boolean combination giving exactly the observation set yields the stated recurrence.
+\end{proof}
+
+Hence $\FO$ separation holds exactly when at some $r$ the sets of $h_r$ realized on $P,N$ are disjoint. One direction uses a separator's rank, the other the finite union of the positive classes. Each stage is computable by Lemma~\ref{lem:path} and regular emptiness.
+
+\paragraph{Eliminating spurious solutions.}
+There is also a direct automaton computation. At each node $O_r$ is the union of the root observation with identity word value and the two child observation sets with the appropriate letter and opposite child's $h_r$ prepended by monoid multiplication. On an infinite tree these equalities alone can admit fictitious observations. At $r=0$ a second letter claimed everywhere in a constant tree satisfies the union equation.
+
+For each claimed observation at each of the finitely many stages, choose either a genuine local root witness or a pointer to one justifying child observation. Impose equality in both directions and forbid infinite pointer chains. Actual observations admit pointers minimizing distance to a witness. Conversely each claim then ends at a finite witness, and induction on distance includes every actual observation. Induction up the stages proves exactness.
+
+A B\"uchi check suffices on each branch. Start with an empty incoming set of pending claims. Whenever it is empty, load all claims at the current node. Pass to each child just the targets of pending pointers going there. Require empty incoming sets infinitely often. Each finite batch clears in the absence of infinite chains. An infinite chain is caught at the next load on its branch and prevents further clearing. To combine this with maximum-even parity, raise the original priorities by two. At a load emit the largest raised priority since the previous load, including the current node and excluding the previous load. Else emit one. Finitely many loads reject, and infinitely many split the branch into finite segments preserving the recurrent maximum. A finite state stores the running maximum. This gives a direct regular test for the full decoration.
+
+\paragraph{An arbitrarily long delay.}
+Fix any stage $R$. Let $t=2^{f(R)}$ and let $L_t$ require a unique one at depth exactly $t$. This is first-order by listing the ancestors and excluding others. The two combs of lengths $t,t+1$ from Section~\ref{sec:contexts} agree to rank $f(R)$ and differ on $L_t$. Apply the fixed-alphabet operation of that section and substitute both combs into its recovering context. The two outputs are still rank-$f(R)$ equivalent, hence agree on every $h_r$ for $r\le R$ by the defining-rank bound. Their membership bits differ. The output language is first-order, so at a later stage the overlap disappears. Even at fixed alphabet and with two ground classes, observing no change for a prescribed number of stages on the membership bits does not certify persistence.
+
+An alternation version follows from $K_0=G_2$, $K_{j+1}=F_m(K_j)$. For $j\ge1$ we have $K_j\in\Sigma_{2j+2}\setminus\BS_{2j+1}$ by Lemma~\ref{lem:markers} and Theorem~\ref{thm:lift}, starting from $G_2\notin\BS_1$. A rank-$d$ sentence for $d\ge1$ lies in $\BS_d$. Indeed a Boolean combination of the preceding level and its dual can be padded into the next level with an initial existential block available for merging, and dually for an outer universal. Induction on the formula gives the claim. Thus the two bits of $K_j$ still share an $h_r$ class whenever $f(r)\le2j+1$. These delays concern the projection to membership bits, leaving open stronger projections onto all input states.
+
+\newpage
+\subsection{A simultaneous test on full profiles}\label{sec:mix}
+
+Let $H$ be the set of realized full profiles $\alpha(t)$. For any fixed arity $m$ one can compute all operations $H^m\to H$ realized by contexts with holes labelled by formal arguments, allowing countably many occurrences of the same argument. For each candidate table ask for one skeleton realizing every row. Mark holes by new symbols followed by fixed dummy descendants. For each row and each state impose the cut-run test from Section~\ref{sec:signs} or its complement as specified by the table. This is a finite conjunction of regular tests on the same skeleton, including parity on internal branches. Restricting to just one occurrence is also regular.
+
+Call $U\subseteq H$ \emph{pointlike} if for each $r$ one can choose a representative of every profile in $U$ with a common $h_r$. By Lemma~\ref{lem:path} this is equivalent to common rank-$r$ types at every $r$. Nonseparation is equivalent to some pointlike pair of positive and negative profiles. Indeed, if separation fails then by finiteness some fixed pair occurs at unbounded ranks and hence at every rank. Here positivity and negativity are determined by intersection with the respective initial sets.
+
+Singletons are pointlike. For a context with a single hole occurrence, every cycle of its action on $H$ is pointlike. Iterate on one representative with large exponents in the required residue classes and apply Lemma~\ref{lem:interval}. Also, assign a pointlike set to each hole of a fixed skeleton. All outputs from independent choices in those sets form a pointlike set by substitution at each rank.
+
+A repeated argument can behave differently. Give a neutral root one $a$ child and one $b$ child, each with a hole and a fixed padding cone on a separate letter. Iterate with the same argument in both holes and terminate in a constant $z$ tree. A first-order test asks for a $z$ point whose strict ancestors labelled $a$ or $b$ form a nonempty alternating sequence beginning and ending with $a$. Consecutiveness uses absence of an intervening such ancestor. All binary choices occur along paths in the power, so the answer is true precisely at odd positive exponents. Its profile sequence thus has a nontrivial eventual period despite first-order definability.
+
+\begin{theorem}[Simultaneous substitution]\label{thm:mix}
+Let $U_i\subseteq H$ be finitely many nonempty sets. For each $i$ suppose there is one skeleton $C_i$ in which every hole has an index $j$. A legal assignment puts a profile from $U_j$ in each such hole and has output in $U_i$. For each $i$ assume both conditions below.
+\begin{enumerate}[label=(\roman*)]
+\item Every $s\in U_i$ is the output of a legal assignment.
+\item For any one hole of index $j$, any $t\in U_j$ and any $s\in U_i$, some legal assignment has output $s$ and puts $t$ in that hole.
+\end{enumerate}
+Then every $U_i$ is pointlike. Existence of such skeletons for a given family is decidable.
+\end{theorem}
+\begin{proof}
+For the decision claim, on one common skeleton for $i$ quantify over a single selected hole and existentially partition all holes by profiles. Use the cut-run tests to require the desired output and selected value. The first condition uses no selected hole. The index sets are finite, so this is an MSO test followed by emptiness. Duplicate sets can share one skeleton.
+
+First observe that $h_r$ is a congruence for simultaneous substitution, including infinitely many holes. At zero this is immediate. At the next stage the old values agree in corresponding subtrees at skeleton positions by induction. Every skeleton observation is therefore unchanged. Inside a hole the fixed ancestor word prefix multiplies its local observation set, which agrees in the two fillings. The prefix uses only the other child cones along the path. This proves the congruence.
+
+Induct on $r$ simultaneously for all $i$. At zero take arbitrary representatives. At stage $r$ fix representatives $T(j,t)$ of all $t\in U_j$ with common $h_r$ for each $j$. Expand the rule for a desired root index $i$ through
+\[
+                      D=1+|W_r|\sum_j |U_j|
+\]
+layers, replacing holes by rules of their indices. Keep distinct rule occurrences even if a rule consists of one hole. At terminal holes insert $T(j,t)$ according to a compatible legal labelling of all occurrences. By (i) each desired root profile admits a labelling. By congruence all internal $h_r$ values are independent of the choices. Hence the word prefix value $w$ at each terminal hole is fixed. The set of triples $(w,j,t)$ there has size at most $D-1$. Together with the fixed skeleton observations it determines $O_r$ at the root, by prefix multiplication on the observations of $T(j,t)$.
+
+Maximize the cardinality of this set over legal labellings. Reserve one terminal hole per triple present. The union of their paths in the tree of rule occurrences has fewer than $D$ branching vertices, by counting leaves after suppressing unary vertices. This holds also when there are no reservations. Some entire layer therefore has at most one child carrying reservations at each occurrence.
+
+Prescribe any new root value. Until that layer make compatible choices by (i). At the layer, if one child carries reservations require its old value by (ii) and copy its entire old expansion. At all remaining children complete freely by (i). Every reserved triple persists, and no new triple can appear by maximality. Thus all root values admit the same $O_r$ and the same old $h_r$. This is the induction at $r+1$.
+\end{proof}
+
+For example, consider even and odd finite numbers of marked nodes. Use two counting states guessing child parities compatible with the current letter, and an absorbing state checking absence of marks. An even state at an unmarked node can switch to two absence states. Give counting states odd priority and the absence state even priority. The counting part must be finite by finite branching. Positive even counts and odd counts give two profiles excluding the absence state. An unmarked binary fork computes their exclusive disjunction, with an even output still positive. Either input can be fixed while realizing either output. Theorem~\ref{thm:mix} proves that the even finite count language is outside $\FO$.
+
+\subsection{A recurrent branch eludes the tests}\label{sec:branch}
+
+Return to the language $L$ of a branch with infinitely many ones. A universal accepting sink and two search states suffice. The search states remember whether the previous label was zero or one, with priorities $1$ and $2$ respectively. At each node guess the continuing child, sending the other to the sink of priority zero. Both search states recognize $L$, so the full profile has just one varying bit. On any skeleton the output is the disjunction of the hole bits and the constant for a successful internal branch. There is no nontrivial single-hole cycle. To obtain both outputs in Theorem~\ref{thm:mix} a variable hole is needed, but prescribing one there precludes root zero. Substituting singletons produces only singletons.
+
+We give a direct proof that $L$ is outside $\FO$. Equip $2^\NN$ and $\NN^\NN$ with their product topologies. Call a subset of $2^\NN$ a projection if it is the projection of a closed subset of $2^\NN\times\NN^\NN$. Clopen sets are projections. Countable unions can encode the chosen summand in the first witness coordinate, with closedness checked separately on each clopen slice. Countable intersections can interleave countably many witnesses. Thus under any continuous map from $2^\NN$ to labelled trees, the preimage of each first-order property is a projection, by negation normal form and the countable domain of nodes.
+
+Every projection reduces continuously to $L$. Given a closed set $C$ of pairs $(x,y)$, on input $x$ put ones precisely at the addresses
+\[
+                    0^{y_0}1\,0^{y_1}1\cdots 0^{y_{j-1}}1,\qquad j\ge1,
+\]
+for which the cylinder specified by the first $j$ bits of $x$ and the displayed $j$ integers meets $C$. Each output bit depends on a finite prefix. Infinitely many marks along a branch determine a sequence $y$ with $(x,y)\in C$ by closedness. Conversely such a $y$ gives the required branch.
+
+Finally index the bits of a binary code $e$ by all pairs of equal-length finite prefixes, the first binary and the second over $\NN$. Let $U(e,x)$ hold if some $y$ has every pair of prefixes of $x,y$ flagged by $e$. The condition before projection is closed. Coding a closed set by its meeting cylinders shows that every projection occurs as a section of $U$. Interleave $e,x$ to view $U$ as a projection on binary sequences and reduce it to $L$ as above. If $L$ were first-order, its complement would be first-order, so the diagonal set $\{x:\neg U(x,x)\}$ would be a projection as well. It would equal some $U(e,\cdot)$, a contradiction at $x=e$. This proves the claim from the introduction and the incompleteness of the two profile tests.
+
+\section{Scope of the finite checks}\label{sec:checks}
+
+The accompanying \texttt{verify.py} uses only the Python standard library. Its deterministic regression checks compare finite implementations of parts of the argument. For example, for small run graphs it computes the patterns of an unfolding by a least fixed point. At a vertex one may combine two child forests, with or without adjoining their common parent. Iterating from the empty selection and bounding the number of selected nodes gives a finite calculation. On the smaller presentations the program also enumerates subsets of four actual levels and compares the results at that depth.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.13}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrl@{}}
+\toprule
+Test & Cases & Comparison \\
+\midrule
+Block games & 400 & Records and direct alternating play \\
+Rabin monitor & 8,944 & Periodic inputs and initial permutations \\
+Accepting run graphs & 27,474 & Parity and patterns on up to three points \\
+Marked stems & 4,640 & State and embedding checks after shortening \\
+Finite displays & 10,890 & Induced orders, stem cuts and templates \\
+One named position & 1,792 & Two-vertex graphs split at a named point \\
+First witnesses & 65,536 & Unions of tests with one variable per block \\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+Other checks cover register components, sign constraints, synchronized tracks, path observations and examples for a third block. These checks do not formalize the infinite-tree or automata theorems. The script implements neither an MSO compiler nor the general cost-automata procedures.
+
+Theorem~\ref{thm:main} gives a stopping test for arbitrary input automata at the second existential level. Theorem~\ref{thm:lift} only raises the level of a given instance, and Theorem~\ref{thm:partition} concerns two sentences required to partition a domain. The general separation and membership questions for $\Sigma_k[<]$ with $k\ge3$, and for full $\FO[<]$, remain open.
+
+\clearpage
+\section*{Author contributions and use of AI}
+Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
+
+\begin{thebibliography}{9}
+\small\raggedright
+\bibitem{hta}
+M.~Benerecetti, D.~Della Monica, A.~Matteo, F.~Mogavero and G.~Puppis.
+Automaton-based characterisations of first order logic over infinite trees.
+\href{https://arxiv.org/abs/2604.26364}{arXiv:2604.26364}, 2026.
+
+\bibitem{wot}
+M.~Benerecetti, D.~Della Monica, A.~Matteo, F.~Mogavero and G.~Puppis.
+PDL strikes back: Expressiveness and definability on words-on-trees languages.
+\href{https://arxiv.org/abs/2612.44710}{arXiv:2612.44710}, 2026.
+
+\bibitem{blu}
+A.~Blumensath.
+Regular tree algebras.
+\emph{Logical Methods in Computer Science} \textbf{16}(1), 16:1--16:25, 2020.
+\doi{10.23638/LMCS-16(1:16)2020}.
+
+\bibitem{bcps}
+M.~Boja\'nczyk, F.~Cavallari, T.~Place and M.~Skrzypczak.
+Regular tree languages in low levels of the Wadge hierarchy.
+\emph{Logical Methods in Computer Science} \textbf{15}(3), 27:1--27:61, 2019.
+\doi{10.23638/LMCS-15(3:27)2019}.
+
+\bibitem{bp}
+M.~Boja\'nczyk and T.~Place.
+Regular languages of infinite trees that are Boolean combinations of open sets.
+In \emph{Automata, Languages, and Programming}, ICALP, Part~II,
+LNCS \textbf{7392}, 104--115, Springer, 2012.
+\doi{10.1007/978-3-642-31585-5_13}.
+
+\bibitem{bs}
+M.~Boja\'nczyk and L.~Segoufin.
+Tree languages defined in first-order logic with one quantifier alternation.
+\emph{Logical Methods in Computer Science} \textbf{6}(4), article 1, 1--26, 2010.
+\doi{10.2168/LMCS-6(4:1)2010}.
+
+\bibitem{cklv}
+T.~Colcombet, D.~Kuperberg, C.~L\"oding and M.~Vanden Boom.
+Deciding the weak definability of B\"uchi definable tree languages.
+In \emph{Computer Science Logic 2013}, CSL, LIPIcs \textbf{23},
+215--230, Schloss Dagstuhl, 2013.
+\doi{10.4230/LIPIcs.CSL.2013.215}.
+
+\bibitem{rabin}
+M.~O.~Rabin.
+Decidability of second-order theories and automata on infinite trees.
+\emph{Transactions of the American Mathematical Society} \textbf{141}, 1--35, 1969.
+\doi{10.1090/S0002-9947-1969-0246760-1}.
+
+\bibitem{vb}
+M.~Vanden Boom.
+Weak cost monadic logic over infinite trees.
+In \emph{Mathematical Foundations of Computer Science 2011}, MFCS,
+LNCS \textbf{6907}, 580--591, Springer, 2011.
+\doi{10.1007/978-3-642-22993-0_52}.
+\end{thebibliography}
+\end{document}
